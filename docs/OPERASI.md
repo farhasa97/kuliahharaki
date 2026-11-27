@@ -214,6 +214,23 @@ Tiada SQL baharu.
 - **Panel, Tetapan laman, Sandaran data** (admin utama sahaja, kerana fail mengandungi semua emel dan rekod bayaran): senarai sandaran, **Muat turun**, dan **Sandarkan sekarang** (contoh sebelum perubahan besar).
 - **Memulihkan data**: cara pertama ialah **D1 Time Travel** di Cloudflare (Storage & Databases, D1, kuliahharaki, Time Travel), yang boleh memulihkan pangkalan data ke mana-mana minit dalam tempoh tertentu (ikut ingatan saya 7 hari untuk pelan Free dan 30 hari untuk Paid; semak di dashboard). Fail JSON sandaran ialah lapisan kedua untuk tempoh lebih lama atau jika akaun bermasalah; memulihkan daripadanya perlu skrip pembangun, jangan cuba manual dalam Console.
 
+### A1m. Laman web baharu: Home, Tentang Kami, Aktiviti dan LMS di /lms/ (branch, belum di main)
+**SQL (satu baris, boleh dijalankan sekarang kerana tidak mengganggu laman semasa):**
+
+```sql
+ALTER TABLE artikel ADD COLUMN jenis TEXT NOT NULL DEFAULT 'artikel';
+```
+
+Susunan baharu:
+- `kuliahharaki.com/` ialah **Home** laman web (hero, statistik, kuliah terbaharu, aktiviti, artikel). Menu: Home, Kuliah Haraki LMS, Tentang Kami, Artikel, Aktiviti. **Dashboard** dan **Log keluar** muncul bila sudah log masuk, **Log masuk** bila belum.
+- Sistem LMS kini di `kuliahharaki.com/lms/` (senarai kuliah dengan penapis Guru dan Harga Free/Advance, carian, susunan, paparan grid; Dashboard; Akaun). Pautan lama `/#/course/...` tidak lagi berfungsi; guna `/lms/#/course/...`.
+- Log masuk Google **tidak berubah**: Google menyemak domain, bukan laluan. Tiada asal baharu perlu ditambah.
+- Panel: menu baharu **Aktiviti** (galeri bergambar, sama seperti Artikel) dan **Tentang Kami** (satu halaman, isi dalam Markdown).
+- **Tetapan laman**: nombor WhatsApp (lalai 0134874206, boleh ditukar bila-bila masa; ia jadi butang hijau di semua halaman dan nombor di footer), alamat, pautan Facebook, TikTok, Telegram, YouTube, gambar utama Home, tajuk Home (kata dalam *bintang* diserlahkan kuning). Warna tema lalai kini **Kuning**.
+- Peringatan PWA: app yang sudah dipasang di telefon akan membuka `/lms/` selepas dikemas kini.
+
+Cara memasang (bila awak setuju): jalankan SQL di atas, kemudian gabungkan branch `claude/vibrant-goodall-ia2d19` ke `main`. Cloudflare deploy sendiri.
+
 ### A2. Worker dari GitHub
 Workers & Pages, Create, import repository `farhasa97/kuliahharaki`:
 - Project name: `kuliahharaki` (mesti sama dengan `name` dalam `app/wrangler.toml`)

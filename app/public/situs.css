@@ -29,7 +29,7 @@ html{color-scheme:light;scroll-behavior:smooth}
 body.situs{margin:0;font-family:var(--font-isi);color:#222;background:#fff;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:clip}
 body.situs h1,body.situs h2,body.situs h3,body.situs h4{font-family:var(--font-slab)}
 body.situs img{max-width:100%}
-body.situs :where(a){color:inherit}
+:where(body.situs a){color:inherit}
 .bekas{width:min(1120px,100% - 32px);margin-inline:auto}
 
 /* ---------- bar atas ---------- */

@@ -35,7 +35,7 @@
     {
       "name": "Kuliah saya",
       "short_name": "Kuliah",
-      "url": "/#/kuliah",
+      "url": "/lms/#/dashboard",
       "icons": [
         {
           "src": "/ikon/ikon-192.png",
@@ -57,7 +57,7 @@
     },
     {
       "name": "Akaun",
-      "url": "/#/akaun",
+      "url": "/lms/#/akaun",
       "icons": [
         {
           "src": "/ikon/ikon-192.png",

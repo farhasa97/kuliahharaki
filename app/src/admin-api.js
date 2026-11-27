@@ -331,7 +331,8 @@ export async function adminApi(req, env, url, repo, now) {
         // Halaman Tentang Kami: slug tetap. Slug itu dikhaskan untuknya, supaya artikel biasa tidak menggunakannya.
         if (v.nilai.jenis === 'halaman' && v.nilai.slug !== SLUG_HALAMAN) v.nilai.slug = SLUG_HALAMAN;
         if (v.nilai.jenis !== 'halaman' && v.nilai.slug === SLUG_HALAMAN) return json({ ralat: 'slug-tidak-sah', medan: 'slug' }, 400);
-        if (v.nilai.status === 'terbit' && (!v.nilai.isi || !v.nilai.ringkasan)) return json({ ralat: !v.nilai.ringkasan ? 'ringkasan-diperlukan' : 'isi-diperlukan', medan: !v.nilai.ringkasan ? 'ringkasan' : 'isi' }, 400);
+        const perluRingkasan = v.nilai.jenis !== 'halaman'; // halaman Tentang Kami tidak memerlukan ringkasan
+        if (v.nilai.status === 'terbit' && (!v.nilai.isi || (perluRingkasan && !v.nilai.ringkasan))) return json({ ralat: perluRingkasan && !v.nilai.ringkasan ? 'ringkasan-diperlukan' : 'isi-diperlukan', medan: perluRingkasan && !v.nilai.ringkasan ? 'ringkasan' : 'isi' }, 400);
         if (v.nilai.slug && await repo.artikelDariSlug(v.nilai.slug)) return json({ ralat: 'slug-sudah-ada', medan: 'slug' }, 409);
         let slug = v.nilai.slug || await repo.slugArtikelUnik(slugArtikel(v.nilai.tajuk));
         if (slug === SLUG_HALAMAN && v.nilai.jenis !== 'halaman') slug = await repo.slugArtikelUnik(slug + '-1');
@@ -356,7 +357,7 @@ export async function adminApi(req, env, url, repo, now) {
           if (await repo.artikelDariSlug(v.nilai.slug)) return json({ ralat: 'slug-sudah-ada', medan: 'slug' }, 409);
         }
         if (akhir.status === 'terbit') {
-          if (!akhir.ringkasan) return json({ ralat: 'ringkasan-diperlukan', medan: 'ringkasan' }, 400);
+          if (!akhir.ringkasan && a.jenis !== 'halaman') return json({ ralat: 'ringkasan-diperlukan', medan: 'ringkasan' }, 400);
           if (!akhir.isi) return json({ ralat: 'isi-diperlukan', medan: 'isi' }, 400);
           if (!a.diterbit_pada) v.nilai.diterbit_pada = masa; // tarikh terbit pertama kekal walaupun ditarik balik kemudian
         }

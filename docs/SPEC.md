@@ -46,6 +46,8 @@ Platform pembelajaran untuk satu kuliah (single-tenant). Pelajar tonton video pe
 
 - **Golongan (dilaksanakan 08/11/2026):** orang awam / pelajar / ahli organisasi, diberi melalui kod (menu Kod golongan di panel). Golongan menentukan course yang dilihat; langganan kekal paywall. Course ditetapkan "siapa boleh lihat"; awam nampak course lebih tinggi dalam keadaan berkunci, pelajar tidak nampak course ahli organisasi. Pengguna baharu memilih golongan semasa log masuk pertama; naik taraf dan sambung dengan kod di Akaun; turun taraf oleh admin sahaja. Akses daripada kod lalai 1 bulan. Butiran di OPERASI A1i.
 
+- **Laman web (rangka 28/11/2026):** kuliahharaki.com ialah laman web berbilang tab (Home, Kuliah Haraki LMS, Tentang Kami, Artikel, Aktiviti, Dashboard bila log masuk) dalam tema kuning; LMS dipindah ke `/lms/`. Rujukan rupa: laman kawan pemilik (susunan, warna, penapis Free/Paid); kandungan, logo dan gambar kekal milik Kuliah Haraki. Artikel kini ada `jenis` (artikel, aktiviti, halaman).
+
 ## 5. Skrin
 
 **Awam:** halaman utama (banner), senarai course, halaman course (senarai subject, ada pratonton), harga, daftar dan log masuk.

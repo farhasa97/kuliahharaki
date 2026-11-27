@@ -191,18 +191,30 @@ try {
     await v.route('**/*', (r) => (r.request().url().startsWith(B) ? r.continue() : r.abort()));
     const pv = await v.newPage();
     await pv.goto(B + '/');
-    await pv.locator('.hero h1', { hasText: 'Ilmu untuk semua' }).waitFor();
-    assert.equal(await pv.locator('.site-header .brand-name').textContent(), 'Madrasah <b>Maya</b>'); // teks, bukan HTML
-    assert.equal(await pv.locator('.site-header .brand-name b').count(), 0);
+    await pv.locator('.hero-s h1', { hasText: 'Ilmu untuk semua' }).waitFor();
+    assert.equal(await pv.locator('.kepala .logo > span:last-child').textContent(), 'Madrasah <b>Maya</b>'); // teks, bukan HTML
+    assert.equal(await pv.locator('.kepala .logo b').count(), 0);
     assert.match(await pv.title(), /Madrasah/);
-    await pv.locator('.site-header .mark img.logo-img').waitFor();
-    assert.equal(await pv.locator('.site-header .mark img').evaluate((i) => i.complete && i.naturalWidth), 1);
-    await pv.locator('.footer a[href="mailto:salam@contoh.my"], footer a[href="mailto:salam@contoh.my"]').first().waitFor();
+    await pv.locator('.kepala .tanda img').waitFor();
+    assert.equal(await pv.locator('.kepala .tanda img').evaluate((i) => i.complete && i.naturalWidth), 1);
+    await pv.locator('footer a[href="mailto:salam@contoh.my"]').first().waitFor();
+    // butang WhatsApp: nombor lalai, kemudian ditukar di Tetapan; nombor salah ditolak
+    assert.equal(await pv.locator('a.wa').getAttribute('href'), 'https://wa.me/60134874206');
+    await page.fill('#wa_nombor', 'abc');
+    await simpan();
+    await page.locator('.ralat').getByText('Nombor telefon tidak sah').waitFor();
+    await page.fill('#wa_nombor', '012-345 6789');
+    await page.fill('#alamat', 'No 1, Jalan Ilmu, Shah Alam');
+    await simpan();
+    await page.locator('#tetapan-ok').waitFor({ state: 'visible' });
+    await pv.reload();
+    assert.equal(await pv.locator('a.wa').getAttribute('href'), 'https://wa.me/60123456789');
+    await pv.getByText('No 1, Jalan Ilmu, Shah Alam').waitFor();
     // buang logo: kembali ke ikon lalai
     await page.getByRole('button', { name: 'Buang logo' }).click();
     await page.getByText('Belum ada logo').waitFor();
     await pv.reload();
-    await pv.locator('.site-header .mark svg').waitFor();
+    await pv.locator('.kepala .tanda svg').waitFor();
     await v.close();
     // kosongkan nama = kembali ke lalai
     await page.fill('#nama', '');
@@ -251,7 +263,7 @@ try {
     const html = await r.text();
     assert.ok(html.includes('<h2>Niat</h2>') && html.includes('<strong>penting</strong>'));
     assert.ok(html.includes('<meta name="description" content="Panduan adab menuntut ilmu untuk pelajar baharu.">'));
-    const kulit = html.match(/<img class="artikel-kulit" src="(\/media\/[0-9a-f]{20}\.(?:webp|jpg|png))" alt="Kitab di atas rehal"/);
+    const kulit = html.match(/<img class="kulit" src="(\/media\/[0-9a-f]{20}\.(?:webp|jpg|png))" alt="Kitab di atas rehal"/);
     assert.ok(kulit, 'gambar utama');
     assert.ok(html.includes(`<meta property="og:image" content="https://kuliahharaki.com${kulit[1]}">`));
     assert.match(html, /<img src="\/media\/[0-9a-f]{20}\.(webp|jpg|png)" alt="rajah satu" loading="lazy">/);
@@ -266,10 +278,12 @@ try {
     const pv = await awam.newPage();
     await pv.route('**/*', (rt) => (rt.request().url().startsWith(B) ? rt.continue() : rt.abort()));
     await pv.goto(B + '/');
-    await pv.locator('#artikel .artikel-kad h2', { hasText: 'Adab Menuntut Ilmu' }).waitFor();
-    assert.equal(await pv.locator('#artikel img[src="x"]').count(), 0); // tajuk suntikan kekal teks
-    assert.equal(await pv.locator('#artikel img.artikel-kad-gambar').count(), 1);
-    await pv.locator('#artikel .artikel-kad').first().click();
+    await pv.locator('.kad-s h3', { hasText: 'Adab Menuntut Ilmu' }).waitFor(); // Home memaparkan artikel terbaru
+    await pv.goto(B + '/artikel');
+    await pv.locator('.kad-s h3', { hasText: 'Adab Menuntut Ilmu' }).waitFor();
+    assert.equal(await pv.locator('img[src="x"]').count(), 0); // tajuk suntikan kekal teks
+    assert.equal(await pv.locator('.kad-s .gambar-kad img').count(), 1);
+    await pv.locator('.kad-s').first().click();
     await pv.locator('.artikel-isi h2', { hasText: 'Niat' }).waitFor();
     await skrin('05-artikel');
     if (SKRIN) await pv.screenshot({ path: `${SKRIN}/06-artikel-awam.png`, fullPage: true });
@@ -335,8 +349,8 @@ try {
     assert.equal(sirah.guru, 'Ustaz Guru');
     const pv = await awam.newPage();
     await pv.route('**/*', (r) => (r.request().url().startsWith(B) ? r.continue() : r.abort()));
-    await pv.goto(B + '/');
-    await pv.locator('.course', { hasText: 'Sirah Guru' }).getByText('Bersama Ustaz Guru').waitFor();
+    await pv.goto(B + '/lms/');
+    await pv.locator('.baris-kuliah', { hasText: 'Sirah Guru' }).getByText('Ustaz Guru').waitFor();
     await awam.close();
   });
 
@@ -402,7 +416,7 @@ try {
     sidSoalan = (await (await awamCtx.request.get(B + '/api/course/sirah-guru')).json()).subject[0].id;
     await awamCtx.close();
     const { c, pg } = await bukaSesi(tokenPelajar);
-    await pg.goto(`${B}/#/subject/${sidSoalan}`);
+    await pg.goto(`${B}/lms/#/subject/${sidSoalan}`);
     await pg.getByRole('tab', { name: /Soal jawab/ }).click();
     await pg.getByText('Belum ada soal jawab untuk kuliah ini').waitFor();
     await pg.fill('#teksSoalan', 'x');
@@ -417,7 +431,7 @@ try {
     await skrinHalaman(pg, '10-soalan-pelajar');
     // pelawat tidak nampak soalan yang belum dijawab dan tidak boleh bertanya
     const v = await bukaSesi(null);
-    await v.pg.goto(`${B}/#/subject/${sidSoalan}`);
+    await v.pg.goto(`${B}/lms/#/subject/${sidSoalan}`);
     await v.pg.getByRole('tab', { name: /Soal jawab/ }).click();
     await v.pg.getByText('Belum ada soal jawab untuk kuliah ini').waitFor();
     assert.equal(await v.pg.locator('#teksSoalan').count(), 0);
@@ -443,7 +457,7 @@ try {
   await langkah('soal jawab: jawapan tersiar kepada pelajar dan pelawat; admin nampak emel, boleh menyorok dan memadam', async () => {
     const lihat = async (token) => {
       const k = await bukaSesi(token);
-      await k.pg.goto(`${B}/#/subject/${sidSoalan}`);
+      await k.pg.goto(`${B}/lms/#/subject/${sidSoalan}`);
       await k.pg.getByRole('tab', { name: /Soal jawab/ }).click();
       return k;
     };
@@ -578,9 +592,54 @@ try {
     const isi = await r.json();
     assert.ok(isi.jadual.pengguna.length >= 4 && !isi.jadual.sesi);
     await skrinHalaman(page, '16-sandaran');
-    await page.locator('.pilih-warna').getByText('Hijau zamrud').click();
+    await page.locator('.pilih-warna').getByText('Kuning (lalai)').click();
     await page.getByRole('button', { name: 'Simpan' }).click();
     await page.waitForFunction(() => !document.documentElement.dataset.warna);
+  });
+
+  await langkah('aktiviti dan Tentang Kami: dicipta di panel, muncul di laman awam; halaman Tentang Kami tidak masuk senarai artikel', async () => {
+    await page.goto(B + '/panel/#/aktiviti');
+    await page.getByRole('heading', { name: 'Aktiviti' }).waitFor();
+    await page.getByRole('link', { name: 'Tambah aktiviti' }).click();
+    await page.fill('#tajuk', 'Daurah Ramadan <i>2026</i>');
+    await page.fill('#ringkasan', 'Program tiga hari bersama para ustaz.');
+    await page.setInputFiles('#failGambar', { name: 'kulit.png', mimeType: 'image/png', buffer: PNG });
+    await page.locator('#pratonton-gambar img').waitFor();
+    await page.fill('#gambar_alt', 'Peserta daurah');
+    await page.fill('#isi', '## Atur cara\n\nDaurah **tiga hari** di dewan utama.');
+    await page.check('input[name=status][value=terbit]');
+    await simpan();
+    await page.locator('h1', { hasText: 'Sunting aktiviti' }).waitFor();
+    await skrin('08-aktiviti-borang');
+    const v = await pelayar.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+    await v.route('**/*', (r) => (r.request().url().startsWith(B) ? r.continue() : r.abort()));
+    const pv = await v.newPage();
+    await pv.goto(B + '/aktiviti');
+    await pv.locator('.kad-s h3', { hasText: 'Daurah Ramadan <i>2026</i>' }).waitFor();
+    assert.equal(await pv.locator('.kad-s .gambar-kad img').count(), 1);
+    await pv.locator('.kad-s').first().click();
+    await pv.locator('.artikel-isi strong', { hasText: 'tiga hari' }).waitFor();
+    assert.equal(await pv.locator('h1.tajuk-halaman i').count(), 0); // HTML dalam tajuk kekal teks
+    await skrin('09-aktiviti-awam');
+    await pv.goto(B + '/artikel');
+    assert.equal(await pv.locator('.kad-s h3', { hasText: 'Daurah' }).count(), 0, 'aktiviti tidak masuk senarai artikel');
+    // Tentang Kami: belum diisi, kemudian diisi dan diterbitkan
+    await pv.goto(B + '/tentang-kami');
+    await pv.getByText('sedang disediakan').waitFor();
+    await page.goto(B + '/panel/#/tentang');
+    await page.locator('h1', { hasText: 'Tentang Kami' }).waitFor();
+    assert.equal(await page.locator('#slug').getAttribute('type'), 'hidden');
+    await page.fill('#tajuk', 'Tentang Kami');
+    await page.fill('#isi', '## Siapa kami\n\nKami ialah madrasah **komuniti**.');
+    await page.check('input[name=status][value=terbit]');
+    await simpan();
+    await page.locator('form[data-borang=artikel]:not([data-id=""])').waitFor(); // selepas dicipta, borang sunting dibuka
+    await pv.reload();
+    await pv.locator('.artikel-isi h2', { hasText: 'Siapa kami' }).waitFor();
+    await skrin('10-tentang-awam');
+    await page.goto(B + '/panel/#/artikel');
+    assert.equal(await page.locator('.kad', { hasText: 'Tentang Kami' }).count(), 0, 'halaman tidak masuk senarai artikel');
+    await v.close();
   });
 
   await langkah('tiada ralat JavaScript sepanjang sesi admin', async () => {
