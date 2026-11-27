@@ -14,6 +14,8 @@ const menuPanel = document.getElementById('menuPanel');
 
 // Ikon menu (gaya sama dengan menu pelajar)
 const IKON = {
+  aktiviti: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.6" stroke="currentColor" stroke-width="1.5"/><circle cx="6" cy="7" r="1.3" stroke="currentColor" stroke-width="1.3"/><path d="m3 12 3.2-3 2.3 2 2-1.6L13 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  tentang: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6M8 5.2v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
   pengguna: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><circle cx="6.2" cy="7" r="1.6" stroke="currentColor" stroke-width="1.4"/><path d="M3.9 11.2c.4-1.2 1.2-1.8 2.3-1.8s1.9.6 2.3 1.8M10 6.5h2.2M10 9h2.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
   kod: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="5.5" cy="10.5" r="3" stroke="currentColor" stroke-width="1.5"/><path d="m7.7 8.3 5.8-5.8M11.5 4.5 13 6M10 6l1.2 1.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   course: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.3" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="2" width="5" height="5" rx="1.3" stroke="currentColor" stroke-width="1.5"/><rect x="2" y="9" width="5" height="5" rx="1.3" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="9" width="5" height="5" rx="1.3" stroke="currentColor" stroke-width="1.5"/></svg>',
@@ -30,7 +32,7 @@ const IKON = {
 // Menu pil di header. Item aktif ditanda ikut bahagian pertama hash.
 function binaMenu() {
   const item = PERANAN === 'admin'
-    ? [['course', '#/', 'Course'], ['kelulusan', '#/kelulusan', 'Kelulusan'], ['soalan', '#/soalan', 'Soal jawab'], ['pengguna', '#/pengguna', 'Pengguna'], ['guru', '#/guru', 'Pasukan'], ['kod', '#/kod', 'Kod golongan'], ['artikel', '#/artikel', 'Artikel'], ['tetapan', '#/tetapan', 'Tetapan laman']]
+    ? [['course', '#/', 'Course'], ['kelulusan', '#/kelulusan', 'Kelulusan'], ['soalan', '#/soalan', 'Soal jawab'], ['pengguna', '#/pengguna', 'Pengguna'], ['guru', '#/guru', 'Pasukan'], ['kod', '#/kod', 'Kod golongan'], ['artikel', '#/artikel', 'Artikel'], ['aktiviti', '#/aktiviti', 'Aktiviti'], ['tentang', '#/tentang', 'Tentang Kami'], ['tetapan', '#/tetapan', 'Tetapan laman']]
     : [['course', '#/', 'Course saya'], ['soalan', '#/soalan', 'Soal jawab']];
   menuPanel.innerHTML = item.map(([k, href, label]) => `<a href="${href}" data-menu="${k}">${IKON[k]}<span>${label}</span>${k === 'kelulusan' ? '<span class="bil-pil" id="bilKelulusan" hidden></span>' : ''}${k === 'soalan' ? '<span class="bil-pil" id="bilSoalan" hidden></span>' : ''}</a>`).join('')
     + `<a href="/" data-menu="luar">${IKON.luar}<span>Laman pelajar</span></a>`;
@@ -38,7 +40,7 @@ function binaMenu() {
 }
 function tandaMenu() {
   const bahagian = (location.hash || '#/').slice(2).split('/')[0];
-  const aktif = ['kelulusan', 'soalan', 'pengguna', 'guru', 'kod', 'artikel', 'tetapan'].includes(bahagian) ? bahagian : 'course';
+  const aktif = ['kelulusan', 'soalan', 'pengguna', 'guru', 'kod', 'artikel', 'aktiviti', 'tentang', 'tetapan'].includes(bahagian) ? bahagian : 'course';
   menuPanel.querySelectorAll('a[data-menu]').forEach((a) => { if (a.dataset.menu === aktif) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
 }
 async function kemaskiniBilSoalan() {
@@ -95,6 +97,9 @@ const RALAT = {
   'had-nota': 'Setiap subject maksimum 10 nota. Padam nota lama dahulu.',
   'r2-belum-sedia': 'Storan fail (R2) belum disambungkan pada Worker.',
   'golongan-tidak-sah': 'Pilih golongan.',
+  'nombor-tidak-sah': 'Nombor telefon tidak sah. Guna 9 hingga 15 digit, contoh 0134874206.',
+  'pautan-tidak-sah': 'Pautan mesti bermula dengan https://',
+  'jenis-tidak-sah': 'Jenis kandungan tidak sah.',
   'hari-sesi-tidak-sah': 'Tempoh log masuk mesti 1 hingga 365 hari.',
   'tidak-boleh-sekat': 'Tidak boleh menyekat akaun sendiri atau admin utama.',
   'admin-utama-sahaja': 'Hanya admin utama boleh menambah atau membuang admin.',
@@ -478,30 +483,40 @@ const kiraPerkataan = (isi) => String(isi || '').replace(/!\[([^\]]*)\]\([^)]*\)
   .split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t)).length;
 const tarikhMy = (iso) => { if (!iso) return ''; const d = new Date(Date.parse(iso) + 8 * 3600e3).toISOString().slice(0, 10); return `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`; };
 
-async function senaraiArtikel() {
-  const senarai = await api('GET', 'artikel');
+// Artikel, Aktiviti (galeri bergambar) dan Tentang Kami berkongsi satu borang dan satu jadual; jenis menentukan laluan di laman.
+const JENIS_P = {
+  artikel: { route: 'artikel', awalan: '/artikel', nama: 'artikel', Nama: 'Artikel' },
+  aktiviti: { route: 'aktiviti', awalan: '/aktiviti', nama: 'aktiviti', Nama: 'Aktiviti' },
+  halaman: { route: 'tentang', awalan: '/tentang-kami', nama: 'halaman', Nama: 'Tentang Kami' },
+};
+
+async function senaraiArtikel(jenis = 'artikel') {
+  const J = JENIS_P[jenis];
+  const senarai = await api('GET', `artikel?jenis=${jenis}`);
   app.innerHTML = `
-    <div class="baris antara"><h1>Artikel</h1><a class="butang" href="#/artikel/baru">Tambah artikel</a></div>
-    ${senarai.length ? senarai.map((a) => `<a class="kad" href="#/artikel/${a.id}">
+    <div class="baris antara"><h1>${J.Nama}</h1><a class="butang" href="#/${J.route}/baru">Tambah ${J.nama}</a></div>
+    ${senarai.length ? senarai.map((a) => `<a class="kad" href="#/${J.route}/${a.id}">
       <div class="baris antara" style="margin:0"><b>${h(a.tajuk)}</b>${lencanaStatus(a.status)}</div>
-      <div class="kecil" style="margin-top:6px">${a.bil_perkataan} perkataan${a.bil_perkataan < SASARAN ? ` (sasaran ${SASARAN})` : ''} · /artikel/${h(a.slug)}${a.diterbit_pada ? ' · terbit ' + tarikhMy(a.diterbit_pada) : ''}</div></a>`).join('')
-      : '<div class="kad kosong">Belum ada artikel. Tekan <b>Tambah artikel</b>.</div>'}`;
+      <div class="kecil" style="margin-top:6px">${a.bil_perkataan} perkataan${a.bil_perkataan < SASARAN ? ` (sasaran ${SASARAN})` : ''} · ${J.awalan}/${h(a.slug)}${a.diterbit_pada ? ' · terbit ' + tarikhMy(a.diterbit_pada) : ''}</div></a>`).join('')
+      : `<div class="kad kosong">Belum ada ${J.nama}. Tekan <b>Tambah ${J.nama}</b>.</div>`}`;
 }
 
-async function borangArtikel(id) {
-  const a = id ? await api('GET', `artikel/${id}`) : { tajuk: '', slug: '', ringkasan: '', meta_description: '', gambar: null, gambar_alt: '', isi: '', status: 'draf', diterbit_pada: null, bil_perkataan: 0 };
+async function borangArtikel(id, jenisBaru = 'artikel') {
+  const a = id ? await api('GET', `artikel/${id}`) : { jenis: jenisBaru, tajuk: '', slug: '', ringkasan: '', meta_description: '', gambar: null, gambar_alt: '', isi: '', status: 'draf', diterbit_pada: null, bil_perkataan: 0 };
   const dikunci = !!a.diterbit_pada;
+  const jenis = a.jenis || 'artikel', J = JENIS_P[jenis], halaman = jenis === 'halaman';
   app.innerHTML = `
-    <p><a href="#/artikel">&larr; Senarai artikel</a></p>
-    <h1>${id ? 'Sunting artikel' : 'Artikel baru'}</h1>
-    <form class="kad" data-borang="artikel" data-id="${id || ''}" novalidate>
+    <p><a href="${halaman ? '#/' : `#/${J.route}`}">&larr; ${halaman ? 'Senarai course' : `Senarai ${J.nama}`}</a></p>
+    <h1>${halaman ? 'Tentang Kami' : id ? `Sunting ${J.nama}` : `${J.Nama} baru`}</h1>
+    ${halaman ? '<div class="bantuan" style="margin-bottom:10px">Kandungan halaman <b>/tentang-kami</b>. Terbitkan supaya pelawat dapat melihatnya.</div>' : ''}
+    <form class="kad" data-borang="artikel" data-id="${id || ''}" data-jenis="${jenis}" novalidate>
       <div class="ralat" hidden></div>
       <div class="info" id="artikel-ok" hidden>Disimpan.</div>
       <label for="tajuk">Tajuk (jadi tajuk H1 dan tajuk di Google)</label>
       <input type="text" id="tajuk" name="tajuk" maxlength="120" value="${h(a.tajuk)}" required>
-      <label for="slug">Slug (alamat artikel)</label>
+      ${halaman ? '<input type="hidden" id="slug" name="slug" value="tentang-kami" readonly>' : `<label for="slug">Slug (alamat ${J.nama})</label>
       <input type="text" id="slug" name="slug" maxlength="80" value="${h(a.slug)}" placeholder="dijana daripada tajuk jika dikosongkan" ${dikunci ? 'readonly' : ''}>
-      <div class="bantuan">${dikunci ? 'Dikunci kerana artikel pernah diterbitkan.' : 'Hanya huruf kecil, nombor dan sempang. Tidak boleh ditukar selepas diterbitkan.'}${a.slug ? ` Alamat: <b>/artikel/${h(a.slug)}</b>` : ''}</div>
+      <div class="bantuan">${dikunci ? `Dikunci kerana ${J.nama} pernah diterbitkan.` : 'Hanya huruf kecil, nombor dan sempang. Tidak boleh ditukar selepas diterbitkan.'}${a.slug ? ` Alamat: <b>${J.awalan}/${h(a.slug)}</b>` : ''}</div>`}
       <label for="ringkasan">Ringkasan (dipaparkan pada kad artikel di laman)</label>
       <textarea id="ringkasan" name="ringkasan" maxlength="200" style="min-height:70px">${h(a.ringkasan)}</textarea>
       <div class="bantuan" id="kira-ringkasan"></div>
@@ -518,7 +533,7 @@ async function borangArtikel(id) {
       <div class="bantuan">Dikecilkan automatik (lebar maksimum 1600px). Nisbah 16:9 paling sesuai. Gambar ini juga dipaparkan bila artikel dikongsi di WhatsApp dan Facebook.</div>
       <label for="gambar_alt">Teks alt gambar utama (penerangan gambar untuk Google)</label>
       <input type="text" id="gambar_alt" name="gambar_alt" maxlength="150" value="${h(a.gambar_alt)}" placeholder="contoh: Pelajar menadah kitab di masjid">
-      <div class="baris antara" style="margin-top:16px"><label for="isi" style="margin:0">Isi artikel</label>
+      <div class="baris antara" style="margin-top:16px"><label for="isi" style="margin:0">Isi ${halaman ? 'halaman' : J.nama}</label>
         <label class="butang kedua" style="margin:0;font-weight:600">Masukkan gambar<input type="file" accept="image/png,image/jpeg,image/webp" data-gambar-isi hidden></label></div>
       <textarea id="isi" name="isi" style="min-height:420px;font-family:inherit;line-height:1.6">${h(a.isi)}</textarea>
       <div class="bantuan" id="kira-isi"></div>
@@ -538,8 +553,8 @@ async function borangArtikel(id) {
       </div>
       <div class="tindakan">
         <button type="submit">Simpan</button>
-        ${id ? `<a class="butang kedua" href="/artikel/${h(a.slug)}" target="_blank" rel="noopener">${a.status === 'terbit' ? 'Lihat di laman' : 'Pratonton draf'}</a>
-          <button type="button" class="bahaya" data-act="padam-artikel" data-id="${id}">Padam</button>` : ''}
+        ${id ? `<a class="butang kedua" href="${halaman ? J.awalan : `${J.awalan}/${h(a.slug)}`}" target="_blank" rel="noopener">${a.status === 'terbit' ? 'Lihat di laman' : 'Pratonton draf'}</a>
+          ${halaman ? '' : `<button type="button" class="bahaya" data-act="padam-artikel" data-id="${id}" data-jenis="${jenis}">Padam</button>`}` : ''}
       </div>
     </form>`;
   kemaskiniKiraArtikel();
@@ -617,13 +632,21 @@ document.addEventListener('input', (e) => { if (['isi', 'ringkasan', 'meta_descr
 
 // ---------- tetapan laman ----------
 
+const MAKS_P = { hero_tajuk: 120, emel_hubungan: 120, alamat: 200, facebook_url: 200, tiktok_url: 200, telegram_url: 200, youtube_url: 200, wa_nombor: 20, sijil_penandatangan: 80, sijil_jawatan: 80 };
 const MEDAN_TETAPAN = [
   ['nama', 'Nama laman', 'input', 'Dipaparkan di header, footer dan tab pelayar.'],
   ['tagline', 'Tagline di bawah nama', 'input', 'Kosongkan untuk guna teks lalai.'],
-  ['hero_tajuk', 'Tajuk utama (laman awam)', 'input', ''],
-  ['hero_teks', 'Teks pengenalan (laman awam)', 'textarea', ''],
+  ['hero_tajuk', 'Tajuk utama (laman Home)', 'input', 'Letak kata yang mahu diserlahkan dalam tanda bintang, contoh: Menuntut ilmu *tanpa terikat* masa dan tempat.'],
+  ['hero_teks', 'Teks pengenalan (laman Home)', 'textarea', ''],
+  ['hero_gambar', 'Gambar utama Home', 'gambar', 'Gambar di sebelah kanan tajuk Home. Muat naik di sini; nisbah 4:3 paling sesuai. Kosongkan untuk papar nama laman sahaja.'],
   ['footer_teks', 'Teks footer', 'textarea', ''],
+  ['alamat', 'Alamat', 'input', 'Dipaparkan di footer jika diisi.'],
   ['emel_hubungan', 'Emel hubungan', 'input', 'Dipaparkan di footer jika diisi.'],
+  ['wa_nombor', 'Nombor WhatsApp', 'input', 'Untuk butang WhatsApp hijau di semua halaman dan nombor di footer. Contoh: 0134874206. Boleh ditukar bila-bila masa.'],
+  ['facebook_url', 'Pautan Facebook', 'input', 'Bermula https://. Kosongkan jika tiada.'],
+  ['tiktok_url', 'Pautan TikTok', 'input', ''],
+  ['telegram_url', 'Pautan Telegram', 'input', ''],
+  ['youtube_url', 'Pautan YouTube', 'input', ''],
   ['sijil_tajuk', 'Tajuk sijil', 'input', 'Contoh: Sijil Penyertaan atau Sijil Tamat Kursus. Sijil dikeluarkan bila pelajar khatam semua kuliah dalam satu siri.'],
   ['sijil_penandatangan', 'Nama penandatangan sijil', 'input', 'Kosongkan untuk guna nama guru siri (atau nama laman jika tiada guru).'],
   ['sijil_jawatan', 'Jawatan penandatangan', 'input', 'Contoh: Pengerusi, Pengetua. Pilihan.'],
@@ -644,13 +667,16 @@ async function borangTetapan() {
         <label for="${k}">${label}</label>
         ${jenis === 'pilih'
           ? `<select id="${k}" name="${k}"><option value="ya" ${t.nilai[k] !== 'tidak' ? 'selected' : ''}>Papar</option><option value="tidak" ${t.nilai[k] === 'tidak' ? 'selected' : ''}>Sembunyi</option></select>`
+          : jenis === 'gambar'
+          ? `<input type="text" id="${k}" name="${k}" maxlength="200" value="${h(t.nilai[k] === t.lalai[k] ? '' : t.nilai[k])}" placeholder="kosong = tiada gambar">
+             <div class="baris" style="margin-top:8px"><input type="file" accept="image/png,image/jpeg,image/webp" data-gambar-hero="${k}"></div>`
           : jenis === 'warna'
-          ? `<div class="pilih-warna" role="radiogroup" aria-label="Warna tema">${Object.entries(BRAND_WARNA).map(([w, kod]) => `<label><input type="radio" name="warna" value="${w}" ${(t.nilai.warna || 'hijau') === w ? 'checked' : ''}><i style="background:${kod}"></i>${{ hijau: 'Hijau zamrud', biru: 'Biru laut', ungu: 'Ungu', marun: 'Marun', arang: 'Arang' }[w]}</label>`).join('')}</div>`
+          ? `<div class="pilih-warna" role="radiogroup" aria-label="Warna tema">${Object.entries(BRAND_WARNA).map(([w, kod]) => `<label><input type="radio" name="warna" value="${w}" ${(t.nilai.warna || 'kuning') === w ? 'checked' : ''}><i style="background:${kod}"></i>${{ kuning: 'Kuning (lalai)', hijau: 'Hijau zamrud', biru: 'Biru laut', ungu: 'Ungu', marun: 'Marun', arang: 'Arang' }[w]}</label>`).join('')}</div>`
           : jenis === 'nombor'
           ? `<input type="number" id="${k}" name="${k}" min="1" max="365" placeholder="${h(t.lalai[k])}" value="${t.nilai[k] === t.lalai[k] ? '' : h(t.nilai[k])}">`
           : jenis === 'textarea'
           ? `<textarea id="${k}" name="${k}" maxlength="300" placeholder="${h(t.lalai[k])}">${t.nilai[k] === t.lalai[k] ? '' : h(t.nilai[k])}</textarea>`
-          : `<input type="text" id="${k}" name="${k}" maxlength="${k === 'hero_tajuk' || k === 'emel_hubungan' ? 120 : k.startsWith('sijil_') && k !== 'sijil_tajuk' ? 80 : 60}" placeholder="${h(t.lalai[k])}" value="${t.nilai[k] === t.lalai[k] ? '' : h(t.nilai[k])}">`}
+          : `<input type="text" id="${k}" name="${k}" maxlength="${MAKS_P[k] || 60}" placeholder="${h(t.lalai[k])}" value="${t.nilai[k] === t.lalai[k] ? '' : h(t.nilai[k])}">`}
         ${bantuan ? `<div class="bantuan">${bantuan}</div>` : ''}`).join('')}
       <div class="tindakan"><button type="submit">Simpan</button></div>
     </form>
@@ -778,11 +804,13 @@ const BORANG = {
     const badan = { tajuk: d.get('tajuk'), ringkasan: d.get('ringkasan'), meta_description: d.get('meta_description'), gambar: d.get('gambar') || '', gambar_alt: d.get('gambar_alt'), isi: d.get('isi'), status: d.get('status') };
     const slug = String(d.get('slug') || '').trim();
     if (slug && !b.querySelector('#slug').readOnly) badan.slug = slug;
+    const jenis = b.dataset.jenis || 'artikel';
+    if (!b.dataset.id) badan.jenis = jenis;
     const n = kiraPerkataan(badan.isi);
-    if (badan.status === 'terbit' && n < SASARAN && !confirm(`Artikel ini baru ${n} perkataan (sasaran ${SASARAN}). Terbitkan juga?`)) return;
+    if (jenis === 'artikel' && badan.status === 'terbit' && n < SASARAN && !confirm(`Artikel ini baru ${n} perkataan (sasaran ${SASARAN}). Terbitkan juga?`)) return;
     const id = b.dataset.id;
     const a = id ? await api('PUT', `artikel/${id}`, badan) : await api('POST', 'artikel', badan);
-    if (!id) return pergi(`#/artikel/${a.id}`);
+    if (!id) return pergi(jenis === 'halaman' ? '#/tentang' : `#/${JENIS_P[jenis].route}/${a.id}`);
     await borangArtikel(id); // muat semula borang daripada data tersimpan (slug dikunci, pautan pratonton dikemas kini)
     const ok = document.getElementById('artikel-ok'); ok.hidden = false; ok.scrollIntoView({ block: 'center' });
   },
@@ -835,7 +863,7 @@ const TINDAKAN = {
   async 'padam-artikel'(el) {
     if (!confirm('Padam artikel ini? Tindakan ini tidak boleh dibatalkan.')) return;
     await api('DELETE', `artikel/${el.dataset.id}`);
-    pergi('#/artikel');
+    pergi(`#/${JENIS_P[el.dataset.jenis || 'artikel'].route}`);
   },
   async jawab(el) {
     const kad = el.closest('[data-soalan]'), ralat = kad.querySelector('.ralat');
@@ -966,9 +994,13 @@ async function laluan() {
     else if (m[0] === 'guru') await halamanGuru();
     else if (m[0] === 'pengguna') await halamanPengguna(0);
     else if (m[0] === 'kod') await halamanKod();
-    else if (m[0] === 'artikel' && !m[1]) await senaraiArtikel();
-    else if (m[0] === 'artikel' && m[1] === 'baru') await borangArtikel(null);
+    else if (m[0] === 'artikel' && !m[1]) await senaraiArtikel('artikel');
+    else if (m[0] === 'artikel' && m[1] === 'baru') await borangArtikel(null, 'artikel');
     else if (m[0] === 'artikel') await borangArtikel(m[1]);
+    else if (m[0] === 'aktiviti' && !m[1]) await senaraiArtikel('aktiviti');
+    else if (m[0] === 'aktiviti' && m[1] === 'baru') await borangArtikel(null, 'aktiviti');
+    else if (m[0] === 'aktiviti') await borangArtikel(m[1]);
+    else if (m[0] === 'tentang') { const l = await api('GET', 'artikel?jenis=halaman'); await borangArtikel(l[0]?.id || null, 'halaman'); }
     else if (m[0] === 'course' && m[1] === 'baru') await borangCourse(null);
     else if (m[0] === 'course' && m.length === 2) await butiranCourse(m[1]);
     else if (m[0] === 'course' && m[2] === 'sunting') await borangCourse(m[1]);
@@ -993,10 +1025,10 @@ async function logMasukGoogle(res) {
 
 let dengarLaluan = false;
 
-const BRAND_WARNA = { hijau: '#0B6B4F', biru: '#1D4ED8', ungu: '#6D28D9', marun: '#8B1E3F', arang: '#1F2937' };
+const BRAND_WARNA = { kuning: '#F0C60E', hijau: '#0B6B4F', biru: '#1D4ED8', ungu: '#6D28D9', marun: '#8B1E3F', arang: '#1F2937' };
 function pasangWarna(w) {
-  const warna = BRAND_WARNA[w] ? w : 'hijau';
-  if (warna === 'hijau') document.documentElement.removeAttribute('data-warna'); else document.documentElement.setAttribute('data-warna', warna);
+  const warna = BRAND_WARNA[w] ? w : 'kuning';
+  if (warna === 'kuning') document.documentElement.removeAttribute('data-warna'); else document.documentElement.setAttribute('data-warna', warna);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', BRAND_WARNA[warna]);
   try { localStorage.setItem('kh-warna', warna); } catch { /* storan disekat */ }
 }
@@ -1032,3 +1064,13 @@ async function mula() {
 }
 
 mula();
+
+// Muat naik gambar utama Home daripada halaman Tetapan: alamat /media/... diisi ke medan teks.
+document.addEventListener('change', async (e) => {
+  const fail = e.target.closest && e.target.closest('[data-gambar-hero]');
+  if (!fail || !e.target.files.length) return;
+  const b = e.target.closest('form'), ralat = b.querySelector('.ralat');
+  ralat.hidden = true;
+  try { b.querySelector(`#${fail.dataset.gambarHero}`).value = await muatGambar(e.target.files[0]); }
+  catch (err) { ralat.textContent = err.message; ralat.hidden = false; }
+});

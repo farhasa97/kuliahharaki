@@ -181,7 +181,7 @@ test('artikel: meta description berasingan, gambar utama dalam halaman, og:image
   assert.ok(html.includes('<meta name="description" content="Panduan lengkap solat jamak dan qasar untuk musafir.">'));
   assert.ok(html.includes(`<meta property="og:image" content="https://kuliahharaki.com${G}">`));
   assert.ok(html.includes('summary_large_image'));
-  assert.ok(html.includes(`<img class="artikel-kulit" src="${G}" alt="Musafir &lt;solat&gt;"`));
+  assert.ok(html.includes(`<img class="kulit" src="${G}" alt="Musafir &lt;solat&gt;"`));
   const ld = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
   assert.deepEqual([ld.description, ld.image], ['Panduan lengkap solat jamak dan qasar untuk musafir.', [`https://kuliahharaki.com${G}`]]);
   const senarai = await (await minta(repo, null)('GET', '/artikel')).text();
@@ -190,5 +190,5 @@ test('artikel: meta description berasingan, gambar utama dalam halaman, og:image
   // meta kosong: ringkasan digunakan; buang gambar
   await A('PUT', `/api/admin/artikel/${a.id}`, { meta_description: '', gambar: '' });
   const html2 = await (await minta(repo, null)('GET', `/artikel/${a.slug}`)).text();
-  assert.ok(html2.includes('<meta name="description" content="Ringkasan kad.">') && !html2.includes('artikel-kulit'));
+  assert.ok(html2.includes('<meta name="description" content="Ringkasan kad.">') && !html2.includes("class=\"kulit\""));
 });

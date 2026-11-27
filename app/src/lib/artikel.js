@@ -10,6 +10,8 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // Gambar yang dimuat naik melalui panel (POST /api/admin/media) sahaja.
 export const URL_MEDIA = /^\/media\/[0-9a-f]{20}\.(webp|png|jpg)$/;
 export const MAKS_META = 200;
+export const JENIS_ARTIKEL = ['artikel', 'aktiviti', 'halaman'];
+export const SLUG_HALAMAN = 'tentang-kami'; // satu-satunya halaman berjenis 'halaman'; dipakai /tentang-kami
 
 export const slugArtikel = (tajuk) => {
   const s = buatSlug(tajuk);
@@ -31,6 +33,10 @@ const gagal = (sebab, medan) => ({ ok: false, sebab, ...(medan ? { medan } : {})
 export function sahkanArtikel(m, { separa = false } = {}) {
   if (!m || typeof m !== 'object' || Array.isArray(m)) return gagal('badan-tidak-sah');
   const n = {}, ada = (k) => Object.prototype.hasOwnProperty.call(m, k);
+  if (!separa) { // jenis ditetapkan semasa mencipta sahaja dan tidak boleh ditukar kemudian
+    if (ada('jenis') && !JENIS_ARTIKEL.includes(m.jenis)) return gagal('jenis-tidak-sah', 'jenis');
+    n.jenis = ada('jenis') ? m.jenis : 'artikel';
+  }
   if (!separa || ada('tajuk')) {
     const t = typeof m.tajuk === 'string' ? m.tajuk.trim() : '';
     if (!t || t.length > 120) return gagal('tajuk-tidak-sah', 'tajuk');

@@ -3,12 +3,12 @@
   "short_name": "Kuliah Haraki",
   "description": "Kuliah dalam talian dalam Bahasa Melayu.",
   "lang": "ms",
-  "start_url": "/",
+  "start_url": "/lms/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#E9F1ED",
-  "theme_color": "#0B6B4F",
+  "background_color": "#FFFFFF",
+  "theme_color": "#F0C60E",
   "icons": [
     {
       "src": "/ikon/ikon-192.png",

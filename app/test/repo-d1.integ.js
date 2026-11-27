@@ -8,7 +8,7 @@ import { repoD1 } from '../src/repo.js';
 
 const proksi = await getPlatformProxy({ configPath: 'wrangler.toml', persist: false });
 const db = proksi.env.DB;
-const sql = ['migrations/0001_skema.sql', 'migrations/0002_video.sql', 'migrations/0003_kandungan.sql', 'migrations/0004_nota.sql', 'migrations/0005_tetapan.sql', 'migrations/0006_artikel.sql', 'migrations/0007_guru.sql', 'migrations/0008_artikel_gambar.sql', 'migrations/0009_soalan.sql', 'migrations/0010_golongan_pengguna_sijil.sql'].map((f) => readFileSync(f, 'utf8')).join(';').replace(/--[^\n]*/g, '');
+const sql = ['migrations/0001_skema.sql', 'migrations/0002_video.sql', 'migrations/0003_kandungan.sql', 'migrations/0004_nota.sql', 'migrations/0005_tetapan.sql', 'migrations/0006_artikel.sql', 'migrations/0007_guru.sql', 'migrations/0008_artikel_gambar.sql', 'migrations/0009_soalan.sql', 'migrations/0010_golongan_pengguna_sijil.sql', 'migrations/0011_artikel_jenis.sql'].map((f) => readFileSync(f, 'utf8')).join(';').replace(/--[^\n]*/g, '');
 await db.batch(sql.split(';').map((s) => s.trim()).filter(Boolean).map((s) => db.prepare(s)));
 const repo = repoD1(db);
 test.after(() => proksi.dispose());
@@ -406,4 +406,27 @@ test('sandaran: semua jadual (kecuali sesi) ke R2 sebagai JSON dengan skema; nam
   const senarai = await senaraiSandaran(r2);
   assert.equal(senarai.length, SIMPAN);
   assert.equal(senarai[0].nama, '2026-11-10.json');
+});
+
+test('artikel berjenis: artikel, aktiviti dan halaman diasingkan; senarai pelajar bilangan; lajur jenis tidak boleh ditukar', async () => {
+  const a = await repo.ciptaArtikel({ slug: 'j-artikel', tajuk: 'A', status: 'terbit', isi: 'x' }, 't1');
+  const b = await repo.ciptaArtikel({ slug: 'j-aktiviti', tajuk: 'B', status: 'terbit', isi: 'x', jenis: 'aktiviti' }, 't2');
+  const c = await repo.ciptaArtikel({ slug: 'tentang-kami', tajuk: 'C', status: 'draf', isi: 'x', jenis: 'halaman' }, 't3');
+  assert.deepEqual([a.jenis, b.jenis, c.jenis], ['artikel', 'aktiviti', 'halaman']);
+  assert.deepEqual((await repo.senaraiArtikel()).map((x) => x.slug).filter((x) => x.startsWith('j-')), ['j-artikel']);
+  assert.deepEqual((await repo.senaraiArtikel({ jenis: 'aktiviti' })).map((x) => x.slug), ['j-aktiviti']);
+  assert.equal((await repo.senaraiArtikel({ jenis: 'halaman' })).length, 0, 'halaman draf tidak disenaraikan');
+  assert.equal((await repo.senaraiArtikel({ jenis: 'halaman', termasukDraf: true })).length, 1);
+  await repo.kemaskiniArtikel(b.id, { jenis: 'artikel', tajuk: 'B2' }, 't4');
+  assert.equal((await repo.artikelDariId(b.id)).jenis, 'aktiviti');
+});
+
+test('senaraiCourse membawa bil_pelajar: pengguna berbeza yang pernah menamatkan kuliah dalam course', async () => {
+  const p1 = await repo.simpanPengguna({ emel: 'bp1@x.my', sub: 'bp1', nama: 'B1' }, 't');
+  const p2 = await repo.simpanPengguna({ emel: 'bp2@x.my', sub: 'bp2', nama: 'B2' }, 't');
+  const c = await repo.ciptaCourse({ tajuk: 'BP', slug: 'bp-course', akses: 'percuma', status: 'terbit' }, 't');
+  const s1 = await repo.ciptaSubject(c.id, { tajuk: 'S1', video_id: 'aaaaaaaaaaa', status: 'terbit' }, 't');
+  const s2 = await repo.ciptaSubject(c.id, { tajuk: 'S2', video_id: 'bbbbbbbbbbb', status: 'terbit' }, 't');
+  await repo.tandaSelesai(p1.id, s1.id, 't'); await repo.tandaSelesai(p1.id, s2.id, 't'); await repo.tandaSelesai(p2.id, s1.id, 't');
+  assert.equal((await repo.senaraiCourse()).find((x) => x.id === c.id).bil_pelajar, 2);
 });

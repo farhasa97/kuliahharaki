@@ -94,7 +94,9 @@ export function repoPalsu() {
     async senaraiCourse({ termasukDraf = false } = {}) {
       return [...courses.values()].filter((c) => termasukDraf || c.status === 'terbit').sort((a, b) => a.urutan - b.urutan || a.id - b.id)
         .map((c) => { const ss = [...subjects.values()].filter((s) => s.course_id === c.id);
-          return { ...c, bil_subject: ss.length, bil_subject_terbit: ss.filter((s) => s.status === 'terbit').length }; });
+          const ids = new Set(ss.map((s) => s.id));
+          const pelajar = new Set([...progress.keys()].filter((k) => ids.has(Number(k.split('|')[1]))).map((k) => k.split('|')[0]));
+          return { ...c, bil_subject: ss.length, bil_subject_terbit: ss.filter((s) => s.status === 'terbit').length, bil_pelajar: pelajar.size }; });
     },
     async courseDariId(id) { return courses.get(id) ?? null; },
     async courseDariSlug(slug) { return [...courses.values()].find((c) => c.slug === slug) ?? null; },
@@ -141,15 +143,15 @@ export function repoPalsu() {
       for (const [k, s] of semakan) if (s.jenis === 'subject' && s.sasaran_id === id) semakan.delete(k);
       for (const [k, q] of soalan) if (q.subject_id === id) soalan.delete(k);
     },
-    async senaraiArtikel({ termasukDraf = false } = {}) {
-      return [...artikel.values()].filter((a) => termasukDraf || a.status === 'terbit').map(({ isi, ...r }) => r)
+    async senaraiArtikel({ termasukDraf = false, jenis = 'artikel' } = {}) {
+      return [...artikel.values()].filter((a) => (a.jenis || 'artikel') === jenis && (termasukDraf || a.status === 'terbit')).map(({ isi, ...r }) => r)
         .sort((a, b) => String(b.diterbit_pada ?? b.dicipta_pada).localeCompare(String(a.diterbit_pada ?? a.dicipta_pada)) || b.id - a.id);
     },
     async artikelDariId(id) { return artikel.get(id) ?? null; },
     async artikelDariSlug(s) { return [...artikel.values()].find((a) => a.slug === s) ?? null; },
     async slugArtikelUnik(asas) { let c = asas, n = 1; while ([...artikel.values()].some((a) => a.slug === c)) c = `${asas}-${++n}`; return c; },
     async ciptaArtikel(a, masa) {
-      const b = { id: idA++, slug: a.slug, tajuk: a.tajuk, ringkasan: a.ringkasan ?? '', meta_description: a.meta_description ?? '', gambar: a.gambar ?? null, gambar_alt: a.gambar_alt ?? '', isi: a.isi ?? '', bil_perkataan: a.bil_perkataan ?? 0, status: a.status ?? 'draf',
+      const b = { id: idA++, jenis: a.jenis || 'artikel', slug: a.slug, tajuk: a.tajuk, ringkasan: a.ringkasan ?? '', meta_description: a.meta_description ?? '', gambar: a.gambar ?? null, gambar_alt: a.gambar_alt ?? '', isi: a.isi ?? '', bil_perkataan: a.bil_perkataan ?? 0, status: a.status ?? 'draf',
         dicipta_pada: masa, dikemas_kini_pada: masa, diterbit_pada: a.status === 'terbit' ? masa : null };
       artikel.set(b.id, b); return b;
     },

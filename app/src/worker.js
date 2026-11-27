@@ -15,7 +15,8 @@ import { json } from './lib/http.js';
 import { adminEmel, perananPenuh, senaraiAdmin } from './lib/peranan.js';
 import { adminApi } from './admin-api.js';
 import { pelajarApi } from './pelajar-api.js';
-import { halamanArtikel } from './artikel-halaman.js';
+import { halamanSitus, muatLaman } from './situs.js';
+import { kepalaHtml, kakiHtml, waHtml, KUNCI_NAV } from './rangka.js';
 import { tangguhHari } from './lib/konfig.js';
 import { gabungTetapan, urlLogo, LALAI } from './lib/tetapan.js';
 import { sijilHalaman } from './sijil-halaman.js';
@@ -109,7 +110,14 @@ export async function handle(req, env, opts = {}) {
       hargaBulanan: env.HARGA_BULANAN || '', hargaTahunan: env.HARGA_TAHUNAN || '', laman });
   }
 
-  if (p === '/artikel' || p.startsWith('/artikel/') || p === '/sitemap.xml' || p === '/robots.txt') return halamanArtikel(req, env, url, repo, now);
+  // Bar atas dan footer yang sama dengan halaman laman web, untuk LMS (SPA di /lms/).
+  if (p === '/api/rangka' && req.method === 'GET') {
+    const laman = await muatLaman(repo);
+    const aktif = url.searchParams.get('aktif') || '';
+    return json({ kepala: kepalaHtml(laman, KUNCI_NAV.has(aktif) ? aktif : ''), kaki: kakiHtml(laman) + waHtml(laman) }, 200, { 'cache-control': 'no-store' });
+  }
+
+  if (p === '/' || p === '/tentang-kami' || p === '/artikel' || p.startsWith('/artikel/') || p === '/aktiviti' || p.startsWith('/aktiviti/') || p === '/sitemap.xml' || p === '/robots.txt') return halamanSitus(req, env, url, repo, now);
 
   if (p === '/api/statistik' && req.method === 'GET') {
     let peserta = 0; try { peserta = await repo.bilPeserta(senaraiAdmin(env)); } catch { /* jadual belum wujud */ }

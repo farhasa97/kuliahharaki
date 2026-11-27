@@ -8,7 +8,7 @@ import { json } from './lib/http.js';
 import { bacaKuki, hashToken } from './lib/sesi.js';
 import { perananPenuh, adminEmel, senaraiAdmin } from './lib/peranan.js';
 import { sahkanCourse, sahkanSubject, buatSlug } from './lib/kandungan.js';
-import { sahkanArtikel, slugArtikel, MAKS_ISI } from './lib/artikel.js';
+import { sahkanArtikel, slugArtikel, MAKS_ISI, JENIS_ARTIKEL, SLUG_HALAMAN } from './lib/artikel.js';
 import { MAKS_LOGO, sahkanTetapan, gabungTetapan, jenisGambar, urlLogo, LALAI } from './lib/tetapan.js';
 import { sahkanJawapan } from './lib/soalan.js';
 import { sahkanKodBaru, kodBaru, paparKod } from './lib/golongan.js';
@@ -320,13 +320,21 @@ export async function adminApi(req, env, url, repo, now) {
   // Slug dikunci selepas pernah diterbitkan supaya URL tidak berubah.
   if (sumber === 'artikel') {
     if (bahagian.length === 1) {
-      if (req.method === 'GET') return json(await repo.senaraiArtikel({ termasukDraf: true }));
+      if (req.method === 'GET') {
+        const jenis = url.searchParams.get('jenis') || 'artikel';
+        if (!JENIS_ARTIKEL.includes(jenis)) return json({ ralat: 'jenis-tidak-sah', medan: 'jenis' }, 400);
+        return json(await repo.senaraiArtikel({ termasukDraf: true, jenis }));
+      }
       if (req.method === 'POST') {
         const b = await bacaJson(req, MAKS_ISI + 5000); if (b.gagal) return b.gagal;
         const v = sahkanArtikel(b.nilai); if (!v.ok) return ralatSah(v);
+        // Halaman Tentang Kami: slug tetap. Slug itu dikhaskan untuknya, supaya artikel biasa tidak menggunakannya.
+        if (v.nilai.jenis === 'halaman' && v.nilai.slug !== SLUG_HALAMAN) v.nilai.slug = SLUG_HALAMAN;
+        if (v.nilai.jenis !== 'halaman' && v.nilai.slug === SLUG_HALAMAN) return json({ ralat: 'slug-tidak-sah', medan: 'slug' }, 400);
         if (v.nilai.status === 'terbit' && (!v.nilai.isi || !v.nilai.ringkasan)) return json({ ralat: !v.nilai.ringkasan ? 'ringkasan-diperlukan' : 'isi-diperlukan', medan: !v.nilai.ringkasan ? 'ringkasan' : 'isi' }, 400);
         if (v.nilai.slug && await repo.artikelDariSlug(v.nilai.slug)) return json({ ralat: 'slug-sudah-ada', medan: 'slug' }, 409);
-        const slug = v.nilai.slug || await repo.slugArtikelUnik(slugArtikel(v.nilai.tajuk));
+        let slug = v.nilai.slug || await repo.slugArtikelUnik(slugArtikel(v.nilai.tajuk));
+        if (slug === SLUG_HALAMAN && v.nilai.jenis !== 'halaman') slug = await repo.slugArtikelUnik(slug + '-1');
         return json(await repo.ciptaArtikel({ ...v.nilai, slug }, masa), 201);
       }
       return json({ ralat: 'kaedah-tidak-disokong' }, 405);
@@ -340,6 +348,8 @@ export async function adminApi(req, env, url, repo, now) {
       if (req.method === 'PUT') {
         const b = await bacaJson(req, MAKS_ISI + 5000); if (b.gagal) return b.gagal;
         const v = sahkanArtikel(b.nilai, { separa: true }); if (!v.ok) return ralatSah(v);
+        if (a.jenis === 'halaman' && v.nilai.slug && v.nilai.slug !== SLUG_HALAMAN) return json({ ralat: 'slug-dikunci', medan: 'slug' }, 409);
+        if (v.nilai.slug === SLUG_HALAMAN && a.jenis !== 'halaman') return json({ ralat: 'slug-tidak-sah', medan: 'slug' }, 400);
         const akhir = { ...a, ...v.nilai };
         if (v.nilai.slug && v.nilai.slug !== a.slug) {
           if (a.diterbit_pada) return json({ ralat: 'slug-dikunci', medan: 'slug' }, 409);

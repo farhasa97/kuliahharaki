@@ -2,7 +2,8 @@
 
 // Pilihan warna tema. Nilai CSS penuh dalam public/gaya.css (:root[data-warna=...]); `brand` untuk theme-color dan sijil.
 export const WARNA = {
-  hijau: { nama: 'Hijau zamrud (asal)', brand: '#0B6B4F' },
+  kuning: { nama: 'Kuning (lalai)', brand: '#F0C60E' },
+  hijau: { nama: 'Hijau zamrud', brand: '#0B6B4F' },
   biru: { nama: 'Biru laut', brand: '#1D4ED8' },
   ungu: { nama: 'Ungu', brand: '#6D28D9' },
   marun: { nama: 'Marun', brand: '#8B1E3F' },
@@ -12,7 +13,7 @@ export const WARNA = {
 export const MEDAN = {
   nama: { maks: 60, lalai: 'Kuliah Haraki' },
   tagline: { maks: 60, lalai: 'Ilmu · Tarbiyah · Amal' },
-  hero_tajuk: { maks: 120, lalai: 'Menuntut ilmu tanpa terikat masa dan tempat.' },
+  hero_tajuk: { maks: 120, lalai: 'Menuntut ilmu *tanpa terikat* masa dan tempat.' },
   hero_teks: { maks: 300, lalai: 'Setiap kuliah dalam bentuk video yang boleh ditonton bila-bila masa. Mula dengan kuliah percuma, naik taraf ke Advance bila mahu ikuti siri yang lebih mendalam.' },
   footer_teks: { maks: 300, lalai: 'Platform kuliah dalam talian untuk peserta usrah, halaqah dan sesiapa yang mahu menuntut ilmu secara berterusan.' },
   emel_hubungan: { maks: 120, lalai: '' },
@@ -21,7 +22,15 @@ export const MEDAN = {
   sijil_penandatangan: { maks: 80, lalai: '' }, // nama di bawah garis tandatangan; kosong = nama guru course
   sijil_jawatan: { maks: 80, lalai: '' },
   hari_sesi: { maks: 3, lalai: '30' },
-  warna: { maks: 10, lalai: 'hijau' }, // tempoh log masuk (hari) sebelum perlu log masuk semula; 1 hingga 365
+  warna: { maks: 10, lalai: 'kuning' },
+  // Laman web (Home, Tentang Kami, footer). Nombor WhatsApp untuk butang terapung dan nombor telefon di footer.
+  wa_nombor: { maks: 20, lalai: '0134874206' },
+  alamat: { maks: 200, lalai: '' },
+  facebook_url: { maks: 200, lalai: '' },
+  tiktok_url: { maks: 200, lalai: '' },
+  telegram_url: { maks: 200, lalai: '' },
+  youtube_url: { maks: 200, lalai: '' },
+  hero_gambar: { maks: 200, lalai: '' }, // gambar utama Home: /media/<nama> (muat naik di panel Artikel) atau https://... // tempoh log masuk (hari) sebelum perlu log masuk semula; 1 hingga 365
 };
 export const LALAI = Object.fromEntries(Object.entries(MEDAN).map(([k, v]) => [k, v.lalai]));
 
@@ -48,6 +57,13 @@ export function sahkanTetapan(b) {
     const t = b[k].replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim();
     if (t.length > m.maks) return { ok: false, sebab: 'terlalu-panjang', medan: k };
     if (k === 'warna' && t && !WARNA[t]) return { ok: false, sebab: 'medan-tidak-sah', medan: k };
+    if (k === 'wa_nombor') {
+      const n = t.replace(/[\s\-()+]/g, '');
+      if (n && !/^\d{9,15}$/.test(n)) return { ok: false, sebab: 'nombor-tidak-sah', medan: k };
+      nilai[k] = n; continue;
+    }
+    if (/_url$/.test(k) && t && !/^https:\/\/[^\s<>"']+$/.test(t)) return { ok: false, sebab: 'pautan-tidak-sah', medan: k };
+    if (k === 'hero_gambar' && t && !/^(\/media\/[0-9a-f]{20}\.(webp|png|jpg)|https:\/\/[^\s<>"']+)$/.test(t)) return { ok: false, sebab: 'gambar-tidak-sah', medan: k };
     if (k === 'hari_sesi' && t && !(/^\d{1,3}$/.test(t) && Number(t) >= 1 && Number(t) <= 365)) return { ok: false, sebab: 'hari-sesi-tidak-sah', medan: k };
     if (k === 'papar_peserta' && t && t !== 'ya' && t !== 'tidak') return { ok: false, sebab: 'medan-tidak-sah', medan: k };
     if (k === 'emel_hubungan' && t && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t)) return { ok: false, sebab: 'emel-tidak-sah', medan: k };
@@ -65,3 +81,17 @@ export function gabungTetapan(baris) {
 }
 
 export const urlLogo = (g) => (g.logoKunci ? `/api/logo?v=${encodeURIComponent(g.logoKunci.slice(-8))}` : null);
+
+// Pautan WhatsApp daripada nombor Malaysia (0134874206 atau 60134874206). Kosong jika nombor tidak sah.
+export function nomborWa(n) {
+  let d = String(n ?? '').replace(/\D/g, '');
+  if (d.startsWith('0')) d = '60' + d.slice(1);
+  return /^\d{9,15}$/.test(d) ? d : '';
+}
+export const pautanWa = (n) => (nomborWa(n) ? `https://wa.me/${nomborWa(n)}` : '');
+// Untuk paparan di footer: +60 13-487 4206.
+export function paparTelefon(n) {
+  const d = nomborWa(n);
+  const m = d.match(/^60(\d{2})(\d{3,4})(\d{4})$/);
+  return m ? `+60 ${m[1]}-${m[2]} ${m[3]}` : (d ? '+' + d : '');
+}

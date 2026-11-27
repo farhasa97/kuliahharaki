@@ -21,16 +21,9 @@ let konfig = { googleClientId: '', buyUrl: '', hargaTeks: '', hargaBulanan: '', 
   footer_teks: 'Platform kuliah dalam talian untuk peserta usrah, halaqah dan sesiapa yang mahu menuntut ilmu secara berterusan.', emel_hubungan: '', logo: null } };
 let saya = null; // { pengguna, langganan } atau null jika pelawat
 let pemain = null;
-let kedalamanLalu = 0;
 
 // ---------- ikon (SVG prototaip) ----------
 const MARK = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5.2" y="5.2" width="13.6" height="13.6" rx="1.6" stroke="currentColor" stroke-width="1.6"/><rect x="5.2" y="5.2" width="13.6" height="13.6" rx="1.6" stroke="currentColor" stroke-width="1.6" transform="rotate(45 12 12)"/></svg>';
-const ANAK_PANAH = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9m0 0-3.5-3.5M12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const KEMBALI = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8H4m0 0 3.5-3.5M4 8l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const ORNAMEN = '<div class="ornament"><i></i><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5.2" y="5.2" width="13.6" height="13.6" rx="1.4" stroke="currentColor" stroke-width="1.4"/><rect x="5.2" y="5.2" width="13.6" height="13.6" rx="1.4" stroke="currentColor" stroke-width="1.4" transform="rotate(45 12 12)"/></svg><i></i></div>';
-const MENU = '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-const ORANG = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="5.5" r="2.6" stroke="currentColor" stroke-width="1.5"/><path d="M3 13.2c.6-2.2 2.6-3.4 5-3.4s4.4 1.2 5 3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-const GRID = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.3" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="2" width="5" height="5" rx="1.3" stroke="currentColor" stroke-width="1.5"/><rect x="2" y="9" width="5" height="5" rx="1.3" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="9" width="5" height="5" rx="1.3" stroke="currentColor" stroke-width="1.5"/></svg>';
 const KUNCI = '<svg width="22" height="22" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" stroke="currentColor" stroke-width="1.6"/></svg>';
 const CHEV = '<svg class="chev" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -83,43 +76,7 @@ function harga(kitaran) {
   return nilai ? `RM${h(nilai)}` : '';
 }
 
-// ---------- PWA: bar bawah, menu skrin penuh, pasang app ----------
-const IK = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const IKON_BAR = {
-  utama: IK('<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>'),
-  kuliah: IK('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>'),
-  artikel: IK('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),
-  akaun: IK('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.9-3.4 3.8-5.2 7.5-5.2s6.6 1.8 7.5 5.2"/>'),
-  panel: IK('<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/>'),
-};
-const TUTUP = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>';
-
-// Bar bawah (telefon sahaja, CSS): pengguna log masuk = tab; pelawat di laman utama = Log masuk dan Daftar percuma.
-function barBawah(aktif) {
-  if (!saya) return '<nav class="bar-bawah bar-pelawat" aria-label="Tindakan pantas"><a class="btn outline" href="#/masuk">Log masuk</a><a class="btn primary" href="#/masuk">Daftar percuma</a></nav>';
-  const tab = (nama, label, ke) => `<button type="button" class="bar-item${aktif === nama ? ' aktif' : ''}" data-pergi="${ke}"${aktif === nama ? ' aria-current="page"' : ''}>${IKON_BAR[nama]}<span>${label}</span></button>`;
-  const khas = ['admin', 'guru'].includes(saya.pengguna.peranan);
-  return `<nav class="bar-bawah bar-tab" aria-label="Menu utama">${tab('utama', 'Utama', '#/')}${tab('kuliah', 'Kuliah', '#/kuliah')}
-    <a class="bar-item" href="/artikel">${IKON_BAR.artikel}<span>Artikel</span></a>${tab('akaun', 'Akaun', '#/akaun')}${khas ? tab('panel', 'Panel', '/panel/') : ''}</nav>`;
-}
-
-// Menu skrin penuh di telefon: lapisan emas menyapu dahulu, kemudian lapisan gelap, pautan masuk berperingkat.
-function skrinMenu(item) {
-  return `<div class="skrin-menu" id="skrinMenu" aria-hidden="true"><div class="skrin-isi" role="dialog" aria-modal="true" aria-label="Menu">
-    <button type="button" class="skrin-tutup" data-act="menu-tutup" aria-label="Tutup menu">${TUTUP}</button>
-    <nav class="skrin-nav">${item.map(([label, ke, aksi], i) => `<a href="${ke}"${aksi ? ` ${aksi}` : ''}><i>${String(i + 1).padStart(2, '0')}</i>${label}</a>`).join('')}</nav>
-    <div class="skrin-bawah"><a class="btn primary lg" href="#/masuk">Daftar percuma</a><button type="button" class="btn outline lg" data-act="pasang" data-pasang hidden>Pasang app di telefon</button></div>
-  </div></div>`;
-}
-function tutupMenu() {
-  const m = document.getElementById('skrinMenu');
-  document.body.style.overflow = '';
-  if (!m) return;
-  m.classList.remove('terbuka'); m.setAttribute('aria-hidden', 'true');
-  document.querySelector('[data-act=menu]')?.setAttribute('aria-expanded', 'false');
-}
-addEventListener('keydown', (e) => { if (e.key === 'Escape') tutupMenu(); });
-
+// ---------- PWA: pasang app ----------
 // Butang "Pasang app": Android dan desktop guna isyarat pelayar; iPhone Safari hanya boleh melalui Kongsi > Tambah ke Skrin Utama.
 let promptPasang = null;
 const sudahPasang = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -135,24 +92,26 @@ async function pasangApp() {
   else alert('Di iPhone: tekan butang Kongsi di Safari, kemudian pilih "Tambah ke Skrin Utama".');
 }
 
-// Topbar prototaip (dashboard dan halaman kuliah). `aktif` = pil yang dipilih.
-function topbar(aktif) {
-  const pil = (nama, label, ke, ikon = '') => `<button role="tab" aria-selected="${aktif === nama}" data-pergi="${ke}">${ikon}${label}</button>`;
-  const kanan = saya
-    ? `<button class="role-chip" data-pergi="#/akaun">${ORANG}<span class="rc-text"><small>Keahlian</small><b>${saya.langganan.akses ? 'Advance' : 'Percuma'}</b></span></button>
-       <button class="avatar lg" style="background:var(--accent);border:0;cursor:pointer" data-pergi="#/akaun" aria-label="Akaun">${inisial(saya.pengguna)}</button>`
-    : `<a class="btn ghost sm" href="#/masuk">Log masuk</a><a class="btn primary sm" href="#/masuk">Daftar percuma</a>`;
-  return `<div class="topbar">
-    <a class="brand" href="#/"><span class="mark sm">${MARK}</span><span class="brand-name">Kuliah Haraki</span></a>
-    <div class="navpills" role="tablist" aria-label="Menu peserta">
-      ${pil('utama', 'Utama', '#/', GRID)}${pil('kuliah', 'Kuliah saya', '#/kuliah')}
-      ${['admin', 'guru'].includes(saya?.pengguna.peranan) ? `<button role="tab" aria-selected="false" data-pergi="/panel/">Panel ${saya.pengguna.peranan}</button>` : ''}
-    </div>
-    <div class="topbar-right" id="nav">${kanan}</div>
-  </div>`;
+// ---------- bingkai laman: bar atas dan footer sama dengan laman web, dihasilkan pelayan (/api/rangka) ----------
+let rangka = { kepala: '', kaki: '' };
+let navAktif = 'lms';
+async function muatRangka() { try { rangka = await dapat('/api/rangka'); } catch { /* bingkai kosong jika gagal; kandungan tetap berfungsi */ } }
+function tandaNav() {
+  const nav = document.getElementById('menu-nav'); if (!nav) return;
+  nav.querySelectorAll('a').forEach((a) => { a.classList.remove('aktif'); a.removeAttribute('aria-current'); });
+  const sasaran = nav.querySelector(navAktif === 'dashboard' ? 'a[href="/lms/#/dashboard"]' : 'a[href="/lms/"]');
+  if (sasaran) { sasaran.classList.add('aktif'); sasaran.setAttribute('aria-current', 'page'); }
 }
-
-const halamanApp = (aktif, isi) => `<div class="app${saya ? ' ada-tab' : ''}"><div class="app-wrap">${topbar(aktif)}<div class="page">${isi}</div></div>${saya ? barBawah(aktif) : ''}</div>`;
+// aktif: 'kuliah' | 'lms' = halaman LMS; selain itu halaman akaun (Dashboard bila sudah log masuk). `band` menggantikan tajuk jalur.
+function halamanApp(aktif, isi, band) {
+  const lms = aktif === 'kuliah' || aktif === 'lms' || !saya;
+  navAktif = lms ? 'lms' : 'dashboard';
+  const tajuk = band || (lms ? `${konfig.laman.nama} LMS` : 'Dashboard');
+  document.title = `${tajuk} · ${konfig.laman.nama}`;
+  return `${rangka.kepala}<div class="jalur"><div class="bekas"><h1>${h(tajuk)}</h1></div></div>
+    <nav class="crumb-s" aria-label="Breadcrumb"><div class="bekas"><a href="/">Home</a><i>&rsaquo;</i><span>${h(tajuk)}</span></div></nav>
+    <div class="lms-isi"><div class="bekas">${isi}</div></div>${rangka.kaki}`;
+}
 
 // Kad langganan: pelawat diajak log masuk; pengguna dibawa ke borang BCL dengan emel akaunnya.
 function kadLanggan() {
@@ -171,340 +130,89 @@ function kadLanggan() {
 }
 
 function ralatHalaman(e) {
-  const isi = `<div class="panel-card ralat-halaman"><p>${h(e.status === 404 ? 'Halaman ini tidak dijumpai atau belum diterbitkan.' : e.message)}</p><a class="btn primary" href="#/">Ke laman utama</a></div>`;
+  const isi = `<div class="panel-card ralat-halaman"><p>${h(e.status === 404 ? 'Halaman ini tidak dijumpai atau belum diterbitkan.' : e.message)}</p><a class="btn primary" href="/">Ke laman utama</a></div>`;
   return halamanApp('', isi);
 }
 
-// ---------- garis cahaya (salinan logik prototaip) ----------
-function binaCahaya() {
-  const palet = ['255,255,255', '122,214,175', '212,169,74', '63,160,122', '196,224,210'];
-  akar.querySelectorAll('[data-streaks]').forEach((el) => {
-    const n = el.dataset.streaks === 'auth' ? 90 : 74;
-    const frag = document.createDocumentFragment();
-    for (let i = 0; i < n; i++) {
-      const s = document.createElement('span');
-      s.className = 'streak';
-      const sudut = 180 + (Math.random() * 124 - 62), panjang = 140 + Math.random() * 900, mula = 40 + Math.random() * 320;
-      const warna = palet[Math.floor(Math.random() * palet.length)], kelegapan = 0.1 + Math.random() * 0.72;
-      s.style.width = panjang + 'px';
-      s.style.height = (Math.random() < 0.22 ? 3 : Math.random() < 0.5 ? 2 : 1) + 'px';
-      s.style.transform = `rotate(${sudut}deg) translateX(${mula}px)`;
-      s.style.background = `linear-gradient(90deg, rgba(${warna},0) 0%, rgba(${warna},${kelegapan}) 55%, rgba(${warna},0) 100%)`;
-      frag.appendChild(s);
-    }
-    el.appendChild(frag);
-  });
+// ---------- Kuliah Haraki LMS: senarai siri dengan penapis (Guru, Harga) ----------
+const tapisLms = { guru: new Set(), harga: new Set(), cari: '', susun: 'baharu', paparan: 'senarai' };
+let siriLms = [];
+const gradKad = (i) => `gambar-kad g${(i % 6) + 1}`;
+const IKON_GRID = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1"/><rect x="9" y="9" width="5.5" height="5.5" rx="1"/></svg>';
+const IKON_SENARAI = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="2.4" rx="1"/><rect x="1.5" y="6.8" width="13" height="2.4" rx="1"/><rect x="1.5" y="11.1" width="13" height="2.4" rx="1"/></svg>';
+const khasGol = (c) => (c.golongan && c.golongan !== 'awam');
+
+function hasilLms() {
+  const q = tapisLms.cari.trim().toLowerCase();
+  const l = siriLms.filter((c) => (!tapisLms.guru.size || tapisLms.guru.has(c.guru))
+    && (!tapisLms.harga.size || tapisLms.harga.has(c.akses === 'percuma' ? 'percuma' : 'ahli'))
+    && (!q || `${c.tajuk} ${c.huraian || ''} ${c.guru || ''}`.toLowerCase().includes(q)));
+  const urut = { baharu: (a, b) => b.id - a.id, nama: (a, b) => a.tajuk.localeCompare(b.tajuk, 'ms'), popular: (a, b) => (b.bil_pelajar || 0) - (a.bil_pelajar || 0) || b.id - a.id }[tapisLms.susun];
+  return l.sort(urut);
 }
 
-// ---------- laman awam (pelawat) ----------
-
-function kadCourse(c, i) {
-  const bebas = percuma(c);
-  const hb = harga('bulan');
-  const kanan = bebas ? '<span class="price-tag" style="color:var(--ok)">Percuma</span>'
-    : `<span class="price-tag">${hb || 'Ahli'}${hb ? '<small>/bln</small>' : ''}</span>`;
-  const kiri = c.selesai != null
-    ? `<span class="kemajuan-kecil"><span class="bar-mini"><i style="width:${pct(c.selesai, c.bil_subject)}%"></i></span>${c.selesai}/${c.bil_subject}</span>`
-    : '<span class="kemajuan-kecil">Mula tonton</span>';
-  return `<a class="course" href="#/course/${encodeURIComponent(c.slug)}" data-akses="${h(c.akses)}" style="--i:${i}">
-    <div class="thumb"><div class="${ART(i)}"></div><span class="acc badge ${bebas ? 'free' : 'vip'}">${bebas ? 'PERCUMA' : 'ADVANCE'}</span><span class="play"></span><span class="dur tnum">${c.bil_subject} kuliah</span></div>
-    <div class="course-body">
-      <p class="course-level">${bebas ? 'Siri percuma' : 'Siri Advance'}${c.golongan && c.golongan !== 'awam' ? ` · ${c.golongan === 'ahli' ? 'Ahli organisasi' : 'Pelajar'}${c.terkunci_golongan ? ' (perlu kod)' : ''}` : ''}</p>
-      <h3>${h(c.tajuk)}</h3>
-      ${c.huraian ? `<p class="course-desc">${h(c.huraian)}</p>` : ''}
-      <div class="course-meta">${c.guru ? `<span>Bersama ${h(c.guru)}</span>` : ''}<span>${c.bil_subject} kuliah video</span>${c.selesai != null ? `<span>${c.selesai} khatam</span>` : ''}</div>
-    </div>
-    <div class="course-foot">${kiri}${kanan}</div>
-  </a>`;
+function barisKuliahLms(c, i) {
+  const percumaC = c.akses === 'percuma';
+  return `<a class="baris-kuliah" href="#/course/${encodeURIComponent(c.slug)}">
+    <div class="${gradKad(i)}">${h(c.tajuk)}</div>
+    <div><h3>${h(c.tajuk)}</h3>
+      <div class="meta-s">${c.guru ? `<span><i class="av">${h((c.guru.trim()[0] || '?').toUpperCase())}</i>${h(c.guru)}</span>` : ''}<span title="Bilangan kuliah">&#9636; ${c.bil_subject}</span><span title="Bilangan pelajar">&#9787; ${c.bil_pelajar || 0}</span>
+        <span class="${percumaC ? 'free' : 'advance'}">${percumaC ? 'Free' : 'Advance'}</span>${khasGol(c) ? `<span>${h(LABEL_GOL[c.golongan] || '')}${c.terkunci_golongan ? ' (perlu kod)' : ''}</span>` : ''}${c.selesai != null ? `<span>${c.selesai}/${c.bil_subject} khatam</span>` : ''}</div>
+      ${c.huraian ? `<p>${h(c.huraian.length > 150 ? c.huraian.slice(0, 147) + '...' : c.huraian)}</p>` : ''}</div></a>`;
 }
 
-const MAKS_SLAID = 6;
-const IKON_KIRI = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3 5 8l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const IKON_KANAN = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const ptr = (s) => `<a class="preview-poster" href="#/subject/${s.id}" aria-label="Buka ${h(s.tajuk)}"><div class="${ART(s.id)}"></div><div class="stage-veil"></div><span class="play"></span></a>`;
-const videoEmbed = (s) => `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(s.video_id)}?rel=0&modestbranding=1&playsinline=1" title="${h(s.tajuk)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
-
-// Kad pratonton hero: satu atau lebih kuliah percuma. Lebih daripada satu: titik boleh diklik, anak panah, dan leret (swipe).
-function kadKarusel(slaid) {
-  const banyak = slaid.length > 1;
-  const s0 = slaid[0];
-  const huraian = (s) => s.huraian || `Kuliah percuma daripada ${konfig.laman.nama}. Daftar untuk menyimpan kemajuan anda.`;
-  return `<div class="preview-card${banyak ? ' ada-banyak' : ''}" data-karusel>
-    <div class="preview-head">
-      ${banyak ? `<div class="dots" role="tablist" aria-label="Kuliah percuma">${slaid.map((s, i) => `<button type="button" class="dot-btn${i ? '' : ' aktif'}" role="tab" aria-selected="${i === 0}" aria-label="Kuliah ${i + 1}: ${h(s.tajuk)}" data-slaid="${i}"></button>`).join('')}</div>`
-        : '<span class="dots" aria-hidden="true"><i class="dot"></i><i class="dot"></i><i class="dot"></i></span>'}
-      <a class="preview-judul" data-judul href="#/subject/${s0.id}">${h(s0.course.tajuk)} · ${h(s0.tajuk)}</a>
-      ${banyak ? `<span class="preview-nav"><button type="button" data-arah="-1" aria-label="Kuliah sebelum" disabled>${IKON_KIRI}</button><button type="button" data-arah="1" aria-label="Kuliah seterusnya">${IKON_KANAN}</button></span>` : ''}
-    </div>
-    <div class="karusel" data-trek>
-      ${slaid.map((s, i) => `<div class="slaid" data-i="${i}">
-        <div class="preview-stage" data-pentas>${i === 0 && s.video_id ? videoEmbed(s) : ptr(s)}</div>
-        <p class="preview-desc">${h(huraian(s))}</p>
-      </div>`).join('')}
-    </div>
-    <div class="preview-foot"><small data-kira>${banyak ? `Kuliah percuma 1 daripada ${slaid.length}` : `${s0.course.bil_subject} kuliah video`}</small><span class="badge free">PERCUMA</span></div>
-  </div>`;
+function binaSenaraiLms() {
+  const l = hasilLms();
+  const kotak = document.getElementById('senaraiLms');
+  if (!kotak) return;
+  kotak.className = `senarai-kuliah${tapisLms.paparan === 'grid' ? ' grid' : ''}`;
+  kotak.innerHTML = l.length ? l.map(barisKuliahLms).join('') : '<p class="kosong-lms">Tiada siri sepadan dengan penapis ini.</p>';
+  document.getElementById('bilLms').textContent = l.length === siriLms.length ? `Menunjukkan ${l.length} siri` : `Menunjukkan ${l.length} daripada ${siriLms.length} siri`;
 }
 
-// Pasang tingkah laku karusel: titik, anak panah, leret (sentuh dan tetikus), papan kekunci. Video hanya dimuatkan pada slaid aktif;
-// slaid yang ditinggalkan dikembalikan kepada poster supaya video berhenti.
-function pasangKarusel(slaid) {
-  const kad = akar.querySelector('[data-karusel]');
-  if (!kad || slaid.length < 2) return;
-  const trek = kad.querySelector('[data-trek]');
-  const titik = [...kad.querySelectorAll('.dot-btn')];
-  const [bKiri, bKanan] = kad.querySelectorAll('.preview-nav button');
-  let aktif = 0, pemasa = null;
-  const pergiKe = (i) => trek.scrollTo({ left: Math.max(0, Math.min(slaid.length - 1, i)) * trek.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  const tetapkan = (i) => {
-    if (i === aktif) return;
-    aktif = i;
-    const s = slaid[i];
-    trek.querySelectorAll('[data-i]').forEach((el) => {
-      const idx = Number(el.dataset.i), pentas = el.querySelector('[data-pentas]');
-      pentas.innerHTML = idx === i && slaid[idx].video_id ? videoEmbed(slaid[idx]) : ptr(slaid[idx]);
-      el.classList.toggle('aktif', idx === i);
-    });
-    titik.forEach((t, k) => { t.classList.toggle('aktif', k === i); t.setAttribute('aria-selected', String(k === i)); });
-    const judul = kad.querySelector('[data-judul]');
-    judul.textContent = `${s.course.tajuk} · ${s.tajuk}`; judul.href = `#/subject/${s.id}`;
-    kad.querySelector('[data-kira]').textContent = `Kuliah percuma ${i + 1} daripada ${slaid.length}`;
-    bKiri.disabled = i === 0; bKanan.disabled = i === slaid.length - 1;
-  };
-  // Pengawal: laman mungkin sudah ditinggalkan (elemen tercabut atau lebar 0) semasa pemasa berjalan.
-  const indeks = () => { const i = Math.round(trek.scrollLeft / trek.clientWidth); return Number.isFinite(i) && i >= 0 && i < slaid.length ? i : null; };
-  trek.addEventListener('scroll', () => { clearTimeout(pemasa); pemasa = setTimeout(() => { const i = kad.isConnected ? indeks() : null; if (i !== null) tetapkan(i); }, 90); }, { passive: true });
-  titik.forEach((t) => t.addEventListener('click', () => pergiKe(Number(t.dataset.slaid))));
-  bKiri.addEventListener('click', () => pergiKe(aktif - 1));
-  bKanan.addEventListener('click', () => pergiKe(aktif + 1));
-  kad.querySelector('.dots').addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    e.preventDefault(); const k = Math.max(0, Math.min(slaid.length - 1, aktif + (e.key === 'ArrowRight' ? 1 : -1))); pergiKe(k); titik[k].focus();
-  });
-  // Seret dengan tetikus (sentuhan sudah ditangani oleh scroll-snap asli). Tidak bermula di atas pemain video.
-  let seret = null;
-  trek.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('iframe')) return;
-    seret = { x: e.clientX, kiri: trek.scrollLeft }; trek.classList.add('menyeret');
-  });
-  const batal = new AbortController();
-  addEventListener('pointermove', (e) => { if (!kad.isConnected) return batal.abort(); if (seret) trek.scrollLeft = seret.kiri - (e.clientX - seret.x); }, { signal: batal.signal });
-  addEventListener('pointerup', (e) => {
-    if (!kad.isConnected) return batal.abort();
-    if (!seret) return;
-    const jauh = e.clientX - seret.x; seret = null; trek.classList.remove('menyeret');
-    // leret melebihi 40px: slaid sebelah; selain itu kembali ke slaid terdekat
-    pergiKe(Math.abs(jauh) > 40 ? aktif + (jauh < 0 ? 1 : -1) : (indeks() ?? aktif));
-  }, { signal: batal.signal });
-}
-
-async function lamanAwam() {
-  const senarai = await dapat('/api/course');
-  const bilVideo = senarai.reduce((j, c) => j + c.bil_subject, 0);
-  const bilPercuma = senarai.filter(percuma).length;
-  // Kuliah yang boleh ditonton tanpa langganan (siri percuma dahulu, kemudian pratonton) untuk karusel hero.
-  // video_id hanya diberi pelayan jika pengguna ini layak menonton.
-  const susunan = senarai.filter(percuma).concat(senarai.filter((c) => !percuma(c)));
-  const butiran = await Promise.all(susunan.map((c) => dapat('/api/course/' + encodeURIComponent(c.slug)).catch(() => null)));
-  const calon = [];
-  susunan.forEach((c, i) => (butiran[i]?.subject || []).forEach((s) => { if (s.boleh_tonton) calon.push({ id: s.id, tajuk: s.tajuk, course: c }); }));
-  const slaid = (await Promise.all(calon.slice(0, MAKS_SLAID).map(async (t) => {
-    const d = await dapat('/api/subject/' + t.id).catch(() => null);
-    return { ...t, video_id: d?.subject?.video_id || '', huraian: d?.subject?.huraian || d?.course?.huraian || '' };
-  })));
-  const tonton = slaid[0] || null;
-  const peserta = konfig.laman.papar_peserta === 'tidak' ? 0 : ((await dapat('/api/statistik').catch(() => null))?.peserta || 0);
-  const artikel = (await dapat('/api/artikel').catch(() => [])).slice(0, 3);
-  const hb = harga('bulan'), ht = harga('tahun');
-  const butangLanggan = saya
-    ? (konfig.buyUrl ? `<a class="btn primary block" href="${h(konfig.buyUrl)}" target="_blank" rel="noopener">Langgan Advance</a>` : '')
-    : '<a class="btn primary block" href="#/masuk">Langgan Advance</a>';
-  const menu = `<a href="#/" class="active">Utama</a><a href="#/" data-act="gulung" data-sasaran="courses">Siri kuliah</a>${artikel.length ? '<a href="/artikel">Artikel</a>' : ''}<a href="#/" data-act="gulung" data-sasaran="pricing">Yuran</a>`;
-
-  akar.innerHTML = `<div class="halaman">
-  <header class="site-header">
-    <div class="wrap header-inner">
-      ${brand()}
-      <nav class="menu">${menu}</nav>
-      <div class="header-cta" id="nav">
-        <a class="btn ghost" href="#/masuk">Log masuk</a>
-        <a class="btn primary" href="#/masuk">Daftar percuma</a>
-        <button class="menu-toggle" data-act="menu" aria-label="Buka menu" aria-expanded="false">${MENU}</button>
-      </div>
-    </div>
-  </header>
-
-  <section class="hero">
-    <div class="streaks" data-streaks="hero" aria-hidden="true"></div>
-    <div class="wrap hero-inner">
-      <div class="muncul">
-        <div class="rule"></div>
-        <p class="kicker" style="color:#8FB3A2">Kuliah dalam talian · Bahasa Melayu</p>
-        <h1 style="margin-top:14px">${h(konfig.laman.hero_tajuk)}</h1>
-        <p class="hero-lede">${h(konfig.laman.hero_teks)}</p>
-        <div class="hero-actions">
-          <a class="btn primary lg" href="#/masuk">Daftar percuma ${ANAK_PANAH}</a>
-          ${tonton ? `<a class="btn outline lg" href="#/subject/${tonton.id}">Tonton kuliah percuma</a>` : ''}
-        </div>
-        <div class="hero-stats">
-          <div><b class="tnum">${senarai.length}</b><span>siri kuliah</span></div>
-          <div><b class="tnum">${bilVideo}</b><span>kuliah video</span></div>
-          <div><b class="tnum">${bilPercuma}</b><span>siri percuma</span></div>
-          ${peserta > 0 ? `<div><b class="tnum">${peserta.toLocaleString('ms-MY')}</b><span>peserta berdaftar</span></div>` : ''}
-        </div>
-      </div>
-      ${slaid.length ? kadKarusel(slaid) : ''}
-    </div>
-  </section>
-
-  <section class="section" id="courses">
-    <div class="wrap">
-      <div class="section-head"><div>
-        <p class="kicker">Siri kuliah</p>
-        <h2 style="margin-top:10px">Pilih siri, mula menuntut</h2>
-        ${ORNAMEN}
-        <p style="margin-top:14px">Siri percuma terbuka kepada semua. Siri Advance untuk pelanggan Advance.</p>
-      </div></div>
-      <div class="tabs" role="tablist" aria-label="Jenis siri">
-        <button class="tab" role="tab" aria-selected="true" data-act="tapis" data-tapis="semua">Semua</button>
-        <button class="tab" role="tab" aria-selected="false" data-act="tapis" data-tapis="percuma">Percuma</button>
-        <button class="tab" role="tab" aria-selected="false" data-act="tapis" data-tapis="ahli">Advance</button>
-      </div>
-      ${senarai.length ? `<div class="course-grid" id="gridCourse" data-skrol>${senarai.map(kadCourse).join('')}</div>`
-        : '<div class="panel-card ralat-halaman"><p>Kandungan akan datang. Sila kembali tidak lama lagi.</p></div>'}
-    </div>
-  </section>
-
-  ${artikel.length ? `<section class="section" id="artikel">
-    <div class="wrap">
-      <div class="section-head"><div><p class="kicker">Artikel</p><h2 style="margin-top:10px">Bacaan terbaru</h2></div></div>
-      <div class="artikel-senarai">${artikel.map((a) => `<a class="artikel-kad${a.gambar ? ' ada-gambar' : ''}" href="/artikel/${h(a.slug)}">${a.gambar ? `<img class="artikel-kad-gambar" src="${h(a.gambar)}" alt="${h(a.gambar_alt)}" loading="lazy">` : ''}<h2>${h(a.tajuk)}</h2><p>${h(a.ringkasan)}</p><span class="artikel-meta">${tarikhMy(a.diterbit_pada)}</span></a>`).join('')}</div>
-      <p style="margin-top:18px"><a class="btn outline" href="/artikel">Semua artikel</a></p>
-    </div>
-  </section>` : ''}
-
-  <section class="section tint">
-    <div class="wrap">
-      <div class="section-head"><div><p class="kicker">Cara ia berjalan</p><h2 style="margin-top:10px">Tiga langkah sahaja</h2></div></div>
-      <div class="steps">
-        <div class="step" style="--i:0"><span class="step-no">LANGKAH 01</span><h3>Log masuk dengan Google</h3><p>Satu klik dengan akaun Google. Tiada kata laluan untuk diingat, dan semua kuliah percuma terus terbuka.</p></div>
-        <div class="step" style="--i:1"><span class="step-no">LANGKAH 02</span><h3>Tonton dan ikut kemajuan</h3><p>Kuliah yang ditonton hingga habis ditanda khatam secara automatik, jadi anda tahu di mana untuk sambung.</p></div>
-        <div class="step" style="--i:2"><span class="step-no">LANGKAH 03</span><h3>Naik taraf ke Advance</h3><p>Yuran membuka semua siri Advance. Tiada potongan automatik: sambung bila mahu teruskan.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section tint" id="pricing">
-    <div class="wrap" style="text-align:center">
-      <p class="kicker">Yuran</p>
-      <h2 style="margin:10px 0 16px">Percuma untuk bermula. Advance bila mahu teruskan.</h2>
-      <p style="color:var(--ink-2);max-width:56ch;margin:0 auto 26px">Tiada kontrak, tiada yuran pendaftaran, tiada potongan automatik.</p>
-      ${ht ? `<div class="plan-toggle" role="group" aria-label="Kitaran bayaran">
-        <button type="button" aria-pressed="true" data-act="kitaran" data-kitaran="bulan">Bulanan</button>
-        <button type="button" aria-pressed="false" data-act="kitaran" data-kitaran="tahun">Tahunan · jimat 2 bulan</button>
-      </div>` : ''}
-      <div class="plans">
-        <div class="plan" style="text-align:left">
-          <span class="badge free">PERCUMA</span>
-          <div class="plan-price"><b>RM0</b><span>selamanya</span></div>
-          <p style="font-size:14px;color:var(--ink-2)">Untuk yang baru mahu mengikuti kuliah.</p>
-          <ul>
-            <li><span class="check">&check;</span> Semua siri percuma</li>
-            <li><span class="check">&check;</span> Kuliah pengenalan dalam siri Advance</li>
-            <li><span class="check">&check;</span> Kemajuan disimpan dalam akaun</li>
-            <li class="off"><span class="dash">–</span> Siri Advance</li>
-          </ul>
-          <a class="btn outline block" href="#/masuk">Daftar percuma</a>
-        </div>
-        <div class="plan highlight" style="text-align:left">
-          <span class="badge vip">ADVANCE</span>
-          <div class="plan-price"><b id="hargaPlan">${hb || '—'}</b><span id="kitaranPlan">/bulan</span></div>
-          <p style="font-size:14px;color:var(--ink-2)" id="notaPlan">Bayar bulanan. Tiada potongan automatik.</p>
-          <ul>
-            <li><span class="check">&check;</span> Semua ${bilVideo} kuliah video</li>
-            <li><span class="check">&check;</span> Semua siri percuma dan Advance</li>
-            <li><span class="check">&check;</span> Kuliah baharu bila diterbitkan</li>
-            <li><span class="check">&check;</span> Sambung bila mahu, tiada kontrak</li>
-          </ul>
-          ${butangLanggan}
-        </div>
-      </div>
-      <p class="hint" style="margin-top:20px">Bayaran melalui FPX dan DuitNow QR.</p>
-    </div>
-  </section>
-
-  <section style="padding-bottom:76px">
-    <div class="wrap">
-      <div class="cta-band">
-        <div><h2>Mulakan dengan kuliah percuma hari ini</h2><p>Log masuk mengambil masa beberapa saat dengan akaun Google. Tidak perlu kad kredit untuk kuliah percuma.</p></div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap">
-          <a class="btn primary lg" href="#/masuk">Daftar percuma</a>
-          <a class="btn outline lg" style="background:transparent;border-color:rgba(255,255,255,.3);color:#fff" href="#/masuk">Log masuk</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <footer class="site-footer">
-    <div class="wrap">
-      <div class="foot-grid">
-        <div class="foot-about">
-          <div class="brand">${tanda()}<span><span class="brand-name" style="color:#fff">${h(konfig.laman.nama)}</span>${konfig.laman.tagline ? `<span class="brand-sub">${h(konfig.laman.tagline)}</span>` : ''}</span></div>
-          <p>${h(konfig.laman.footer_teks)}</p>
-          ${konfig.laman.emel_hubungan ? `<p>Hubungi: <a href="mailto:${h(konfig.laman.emel_hubungan)}">${h(konfig.laman.emel_hubungan)}</a></p>` : ''}
-        </div>
-        <div><h4>Siri kuliah</h4><ul>${senarai.slice(0, 5).map((c) => `<li><a href="#/course/${encodeURIComponent(c.slug)}">${h(c.tajuk)}</a></li>`).join('')}</ul></div>
-        <div><h4>Akaun</h4><ul><li><a href="#/masuk">Log masuk</a></li>${artikel.length ? '<li><a href="/artikel">Artikel</a></li>' : ''}<li><a href="#/" data-act="gulung" data-sasaran="pricing">Yuran</a></li></ul></div>
-      </div>
-      <div class="foot-bottom">
-        <span>&copy; ${new Date().getFullYear()} ${h(konfig.laman.nama)}. Hak cipta terpelihara.</span>
-        <span class="pay-methods">Kaedah bayaran: <i>FPX</i><i>DUITNOW</i></span>
-      </div>
-    </div>
-  </footer>
-  </div>${skrinMenu([['Utama', '#/', 'data-act="menu-tutup"'], ['Siri kuliah', '#/', 'data-act="gulung" data-sasaran="courses"'], ...(artikel.length ? [['Artikel', '/artikel', '']] : []), ['Yuran', '#/', 'data-act="gulung" data-sasaran="pricing"'], ['Log masuk', '#/masuk', '']])}${barBawah('')}`;
-  binaCahaya();
-  pasangKarusel(slaid);
+async function halamanKuliah() {
+  siriLms = await dapat('/api/course');
+  const guru = [...new Set(siriLms.map((c) => c.guru).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ms'));
+  const bil = (f) => siriLms.filter(f).length;
+  const semak = (set, k) => (set.has(k) ? ' checked' : '');
+  akar.innerHTML = halamanApp('lms', `<div class="susun-lms"><div>
+      <div class="bar-alat"><div class="togol" role="group" aria-label="Paparan">
+          <button type="button" data-act="paparan" data-nilai="grid" aria-label="Paparan grid" aria-pressed="${tapisLms.paparan === 'grid'}">${IKON_GRID}</button>
+          <button type="button" data-act="paparan" data-nilai="senarai" aria-label="Paparan senarai" aria-pressed="${tapisLms.paparan !== 'grid'}">${IKON_SENARAI}</button></div>
+        <span class="bil" id="bilLms"></span>
+        <select id="susunLms" aria-label="Susun">${[['baharu', 'Terbaru'], ['popular', 'Terpopular'], ['nama', 'Nama A-Z']].map(([v, t]) => `<option value="${v}"${tapisLms.susun === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
+        <input type="search" id="cariLms" placeholder="Cari kuliah..." aria-label="Cari kuliah" value="${h(tapisLms.cari)}"></div>
+      <div id="senaraiLms"></div></div>
+    <aside class="penapis" aria-label="Penapis">
+      ${guru.length ? `<h4>Guru</h4>${guru.map((g) => `<label><span><input type="checkbox" data-tapis="guru" value="${h(g)}"${semak(tapisLms.guru, g)}> ${h(g)}</span><span>${bil((c) => c.guru === g)}</span></label>`).join('')}` : ''}
+      <h4>Harga</h4>
+      <label><span><input type="checkbox" data-tapis="harga" value="percuma"${semak(tapisLms.harga, 'percuma')}> Free</span><span>${bil((c) => c.akses === 'percuma')}</span></label>
+      <label><span><input type="checkbox" data-tapis="harga" value="ahli"${semak(tapisLms.harga, 'ahli')}> Advance</span><span>${bil((c) => c.akses !== 'percuma')}</span></label>
+      <div class="butang-penapis"><button type="button" data-act="terap-tapis">APPLY</button><button type="button" data-act="reset-tapis">RESET</button></div>
+    </aside></div>`);
+  binaSenaraiLms();
 }
 
 // ---------- log masuk ----------
 
 function halamanMasuk() {
-  if (saya) { location.hash = '#/'; return; }
-  akar.innerHTML = `<div class="halaman"><div class="auth">
-    <div class="streaks" data-streaks="auth" aria-hidden="true"></div>
-    <div class="auth-top"><a href="#/" class="auth-back">${KEMBALI} Kembali ke laman utama</a></div>
-    <div class="auth-inner">
-      <div class="auth-copy muncul">
-        <div class="rule"></div>
-        <h1>Menuntut ilmu,<br>bila-bila masa.</h1>
-        <p>Akaun percuma terus membuka semua kuliah percuma. Naik taraf ke Advance bila mahu teruskan.</p>
-        <ul class="auth-points">
-          <li><span class="check">&check;</span> Kuliah percuma sedia untuk ditonton</li>
-          <li><span class="check">&check;</span> Log masuk sekali dengan akaun Google</li>
-          <li><span class="check">&check;</span> Tiada kad kredit diperlukan</li>
-        </ul>
-      </div>
-      <div class="auth-card">
-        <div class="auth-brand">${tanda()}<span><b>${h(konfig.laman.nama)}</b>${konfig.laman.tagline ? `<span>${h(konfig.laman.tagline)}</span>` : ''}</span></div>
-        <h2>Log masuk</h2>
-        <p class="lede">Guna akaun Google anda. Akaun baharu dicipta secara automatik.</p>
-        <div class="gsi" id="google"></div>
-        <p class="nota-gsi">Kami hanya menerima nama dan emel anda daripada Google.</p>
-        <div class="auth-foot"><span><a href="#/" class="on">Bahasa Malaysia</a></span><span>Kuliah Haraki</span></div>
-      </div>
-    </div>
-  </div></div>`;
-  binaCahaya();
+  if (saya) { location.hash = '#/dashboard'; return; }
+  akar.innerHTML = halamanApp('lms', `<div class="kad-masuk">
+      <h2>Log masuk</h2>
+      <p class="lede">Guna akaun Google anda. Akaun baharu dicipta secara automatik.</p>
+      <div class="gsi" id="google"></div>
+      <p class="nota-gsi">Kami hanya menerima nama dan emel anda daripada Google.</p></div>`, 'Log masuk');
   if (!konfig.googleClientId) { akar.querySelector('.lede').textContent = 'Log masuk belum dikonfigurasi.'; return; }
-  const sk = document.createElement('script');
-  sk.src = 'https://accounts.google.com/gsi/client';
-  sk.onload = () => {
+  const mula = () => {
     const kotak = document.getElementById('google');
     if (!kotak) return;
     google.accounts.id.initialize({ client_id: konfig.googleClientId, callback: logMasuk });
-    google.accounts.id.renderButton(kotak, { theme: 'filled_black', size: 'large', text: 'continue_with', width: Math.min(360, kotak.clientWidth || 320) });
+    google.accounts.id.renderButton(kotak, { theme: 'outline', size: 'large', text: 'continue_with', width: Math.min(320, kotak.clientWidth || 320) });
   };
+  if (window.google?.accounts?.id) { mula(); return; }
+  const sk = document.createElement('script');
+  sk.src = 'https://accounts.google.com/gsi/client';
+  sk.onload = mula;
   document.head.appendChild(sk);
 }
 
@@ -516,106 +224,66 @@ async function logMasuk(res) {
     return;
   }
   saya = await r.json();
-  let kembali = '#/';
-  try { kembali = sessionStorage.getItem('kh-kembali') || '#/'; sessionStorage.removeItem('kh-kembali'); } catch { /* storan disekat */ }
+  window.KH_rangka?.tetapLogMasuk(true);
+  let kembali = '#/dashboard';
+  try { kembali = sessionStorage.getItem('kh-kembali') || '#/dashboard'; sessionStorage.removeItem('kh-kembali'); } catch { /* storan disekat */ }
   location.hash = kembali;
 }
 
 // ---------- dashboard (pengguna log masuk) ----------
 
-// Butiran semua siri (bilangan siri kecil, jadi satu permintaan setiap siri memadai).
 async function semuaSiri() {
   const senarai = await dapat('/api/course');
   const butiran = await Promise.all(senarai.map((c) => dapat('/api/course/' + encodeURIComponent(c.slug))));
   return senarai.map((c, i) => ({ ...c, subject: butiran[i].subject }));
 }
 
-function barisSiri(c, i) {
-  const n = c.subject.length, s = c.subject.filter((x) => x.selesai).length, p = pct(s, n);
-  return `<a class="mycourse" href="#/course/${encodeURIComponent(c.slug)}" style="--i:${i}">
-    <div class="thumb-sm"><div class="${ART(i)}"></div></div>
-    <div class="mc"><b>${h(c.tajuk)}</b><small>${s ? `${s} daripada ${n} kuliah` : `Belum mula · ${n} kuliah`}</small><div class="bar ${p === 100 ? 'ok' : ''}"><i style="width:${p}%"></i></div></div>
-    <span class="pct tnum">${p}%</span></a>`;
+function menuDash(aktif) {
+  const khas = ['admin', 'guru'].includes(saya.pengguna.peranan);
+  return `<nav class="menu-dash" aria-label="Menu dashboard">
+    <a href="#/dashboard"${aktif === 'saya' ? ' class="aktif"' : ''}>Kuliah Saya</a><a href="#/dashboard/sijil"${aktif === 'sijil' ? ' class="aktif"' : ''}>Sijil Saya</a>
+    <a href="#/akaun">Akaun dan Kod Kelas</a>${khas ? `<a href="/panel/">Panel ${saya.pengguna.peranan}</a>` : ''}<button type="button" data-act="keluar">Log Keluar</button></nav>`;
 }
 
-async function dashboard() {
-  const siri = await semuaSiri();
-  const semua = siri.flatMap((c, ci) => c.subject.map((s, si) => ({ ...s, course: c, ci, si })));
-  const khatam = semua.filter((s) => s.selesai).length;
-  const boleh = semua.filter((s) => s.boleh_tonton && !s.selesai);
-  const kunci = semua.filter((s) => !s.boleh_tonton).length;
-  const peratus = pct(khatam, semua.length);
-  // Sambung: siri yang sudah dimulakan dahulu, kemudian mana-mana kuliah yang boleh ditonton.
-  const dimula = new Set(siri.filter((c) => c.subject.some((s) => s.selesai)).map((c) => c.id));
-  const seterusnya = [...boleh.filter((s) => dimula.has(s.course.id)), ...boleh.filter((s) => !dimula.has(s.course.id))];
-  const kini = seterusnya[0];
+function kepalaProfil() {
+  const g = saya.golongan || {};
   const l = saya.langganan;
-  const tarikh = new Date();
-  let hijri = '';
-  try { hijri = new Intl.DateTimeFormat('ms-MY-u-ca-islamic', { day: 'numeric', month: 'long', year: 'numeric' }).format(tarikh); } catch { /* tiada sokongan */ }
-  const hari = new Intl.DateTimeFormat('ms-MY', { weekday: 'long' }).format(tarikh);
-  const jam = tarikh.getHours();
-  const salam = jam < 12 ? 'Selamat pagi' : jam < 15 ? 'Selamat tengah hari' : jam < 19 ? 'Selamat petang' : 'Selamat malam';
-
-  const tindakan = [];
-  const gol = saya.golongan || {};
-  if (gol.tamatTempoh) tindakan.push(`<div class="row-item crit"><div class="rt"><b>Akses ${h(LABEL_GOL[gol.asal] || '')} sudah tamat</b><small><em class="crit">Masukkan kod baharu</em> · kini sebagai orang awam</small></div><a class="btn sm outline" href="#/akaun">Kod</a></div>`);
-  else if (gol.tamat && bezaHari(gol.tamat, hariIniMy()) <= 7) tindakan.push(`<div class="row-item warn"><div class="rt"><b>Akses ${h(LABEL_GOL[gol.golongan])} tamat dalam ${Math.max(0, bezaHari(gol.tamat, hariIniMy()))} hari</b><small><em class="warn">Perhatian</em> · tarikh tamat ${h(tarikhMy(gol.tamat + 'T00:00:00+08:00'))}</small></div><a class="btn sm outline" href="#/akaun">Kod</a></div>`);
-  if (l.notis) { const [teks, kelas, label] = NOTIS[l.notis](Math.max(0, l.bakiHari)); tindakan.push(`<div class="row-item ${kelas}"><div class="rt"><b>${teks}</b><small><em class="${kelas}">${label}</em>${l.tarikh_tamat ? ` · tarikh tamat ${h(l.tarikh_tamat)}` : ''}</small></div>${konfig.buyUrl ? `<a class="btn sm outline" href="${h(konfig.buyUrl)}" target="_blank" rel="noopener">Sambung</a>` : ''}</div>`); }
-  if (!l.akses && kunci) tindakan.push(`<div class="row-item info"><div class="rt"><b>${kunci} kuliah Advance berkunci</b><small><em class="info">Advance</em> · buka semua siri</small></div><button class="btn sm outline" data-pergi="#/akaun">Langgan</button></div>`);
-  if (!tindakan.length) tindakan.push('<div class="row-item done"><div class="rt"><b>Tiada tindakan diperlukan</b><small><em class="done">Semua baik</em></small></div></div>');
-
-  const ring = 326.7;
-  akar.innerHTML = halamanApp('utama', `<div class="dash-grid halaman">
-    <div class="panel-card">
-      <div class="panel-title"><h3>Ringkasan saya</h3><button class="btn sm ghost" data-pergi="#/kuliah">Lihat semua</button></div>
-      <div class="ring-wrap">
-        <svg width="140" height="140" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="52" fill="none" stroke="#E7EFEB" stroke-width="12"/><circle cx="70" cy="70" r="52" fill="none" stroke="${peratus === 100 ? 'var(--ok)' : 'var(--accent)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${ring}" stroke-dashoffset="${ring * (1 - peratus / 100)}" transform="rotate(-90 70 70)" style="transition:stroke-dashoffset .8s ease"/></svg>
-        <span class="ring-label"><b class="tnum">${dua(boleh.length)}</b></span>
-        <span class="ring-tag" style="background:${boleh.length ? 'var(--accent)' : 'var(--ok)'}">${boleh.length ? 'Kuliah belum khatam' : 'Semua khatam'}</span>
-      </div>
-      <p class="greet">${salam}, ${h(saya.pengguna.nama || saya.pengguna.emel)}</p>
-      <p class="hijri" style="text-align:center;margin-top:4px">${h(hari)}${hijri ? `, <b>${h(hijri)}</b>` : ''} · ${dua(tarikh.getDate())}/${dua(tarikh.getMonth() + 1)}/${tarikh.getFullYear()}</p>
-      <div class="big-pct tnum">${peratus}%<span>kemajuan keseluruhan</span></div>
-      <div class="seg-bars">
-        <div><i style="background:var(--ok)"></i><b class="tnum">${dua(khatam)}</b><small>Kuliah khatam</small></div>
-        <div><i style="background:var(--accent)"></i><b class="tnum">${dua(boleh.length)}</b><small>Boleh ditonton</small></div>
-        <div><i style="background:var(--vip)"></i><b class="tnum">${dua(kunci)}</b><small>Advance</small></div>
-      </div>
-      <div class="mini-stats">
-        <div><b class="tnum">${siri.length}</b><small>Siri kuliah</small></div>
-        <div><b class="tnum">${siri.filter((c) => c.subject.length && c.subject.every((s) => s.selesai)).length}</b><small>Siri khatam</small></div>
-        <div><b>${l.akses ? 'Ahli' : 'Percuma'}</b><small>Keahlian</small></div>
-      </div>
-    </div>
-    <div class="dash-right">
-      <div class="focus-card">
-        <div class="focus-head"><div><h3>Sambung kuliah</h3><p>${kini ? 'Kuliah seterusnya dalam siri anda' : 'Semua kuliah yang boleh ditonton sudah khatam'}</p></div><button class="btn outline sm" data-pergi="#/kuliah">Kuliah saya</button></div>
-        ${kini ? `<div class="focus-now">
-          <div class="focus-thumb"><div class="${ART(kini.ci)}"></div><div class="stage-veil"></div></div>
-          <div class="meta"><small>${h(kini.course.tajuk)} · Kuliah ${dua(kini.si + 1)}</small><b>${h(kini.tajuk)}</b><div class="linebar"><i style="width:${pct(kini.course.subject.filter((s) => s.selesai).length, kini.course.subject.length)}%"></i></div></div>
-          <button class="btn primary" data-pergi="#/subject/${kini.id}">Sambung tonton</button>
-        </div>
-        <div class="focus-next">${seterusnya.slice(1, 4).map((s) => `<button class="next-item" data-pergi="#/subject/${s.id}"><small>Seterusnya · ${h(s.course.tajuk)}</small><b>${h(s.tajuk)}</b></button>`).join('')}</div>` : ''}
-      </div>
-      <div class="dash-cols">
-        <div class="panel-card"><div class="panel-title"><h3>Siri saya</h3><button class="btn sm ghost" data-pergi="#/kuliah">Semua siri</button></div><div class="muncul">${siri.map(barisSiri).join('') || '<p class="tiada-isi">Kandungan akan datang.</p>'}</div></div>
-        <div class="panel-card"><div class="panel-title"><h3>Perlu tindakan</h3></div><div class="row-list">${tindakan.join('')}</div></div>
-      </div>
-    </div>
-  </div>`);
+  return `<div class="profil-kepala"><span class="avatar-besar">${inisial(saya.pengguna)}</span>
+    <div><b>${h(saya.pengguna.nama || saya.pengguna.emel)}</b><small>${h(saya.pengguna.emel)} · ${h(LABEL_GOL[g.golongan] || 'Orang awam')}${l.akses ? ' · Pelanggan Advance' : ''}</small></div></div>`;
 }
 
-async function kuliahSaya() {
-  if (!saya) {
-    const senarai = await dapat('/api/course');
-    akar.innerHTML = halamanApp('kuliah', `<div class="halaman"><div class="page-head"><h1>Siri kuliah</h1><p class="sub">Log masuk untuk menyimpan kemajuan anda.</p></div>
-      <div class="course-grid muncul" style="margin-top:16px">${senarai.map(kadCourse).join('')}</div></div>`);
+// Notis penting di atas dashboard: golongan hampir tamat, langganan hampir tamat.
+function notisDash() {
+  const gol = saya.golongan || {}, l = saya.langganan, n = [];
+  if (gol.tamatTempoh) n.push(`<div class="info-s"><b>Akses ${h(LABEL_GOL[gol.asal] || '')} sudah tamat.</b> Masukkan kod baharu di <a href="#/akaun">Akaun</a>.</div>`);
+  else if (gol.tamat && bezaHari(gol.tamat, hariIniMy()) <= 7) n.push(`<div class="info-s"><b>Akses ${h(LABEL_GOL[gol.golongan])} tamat dalam ${Math.max(0, bezaHari(gol.tamat, hariIniMy()))} hari</b> (${h(tarikhMy(gol.tamat + 'T00:00:00+08:00'))}). Sambung dengan kod di <a href="#/akaun">Akaun</a>.</div>`);
+  if (l.notis) { const [teks] = NOTIS[l.notis](Math.max(0, l.bakiHari)); n.push(`<div class="info-s"><b>${teks}.</b>${konfig.buyUrl ? ` <a href="${h(konfig.buyUrl)}" target="_blank" rel="noopener">Sambung langganan</a>` : ''}</div>`); }
+  return n.length ? `<div style="display:grid;gap:10px;margin-bottom:16px">${n.join('')}</div>` : '';
+}
+
+async function dashboard(tab = 'saya') {
+  if (!saya) { location.hash = '#/masuk'; return; }
+  if (tab === 'sijil') {
+    const senarai = await dapat('/api/sijil').catch(() => []);
+    akar.innerHTML = halamanApp('dashboard', `${kepalaProfil()}<div class="dash-s">${menuDash('sijil')}<div>
+      ${senarai.length ? senarai.map((x, i) => `<a class="baris-saya" href="/sijil/${encodeURIComponent(x.kod)}" target="_blank" rel="noopener"><div class="${gradKad(i)}">${h(x.tajuk_course)}</div>
+        <div><h3>${h(x.tajuk_course)}</h3><small>Dikeluarkan ${h(tarikhMy(x.dikeluarkan_pada))}</small></div><span class="btn outline sm">Lihat sijil</span></a>`).join('')
+        : '<div class="info-s">Belum ada sijil. Khatamkan semua kuliah dalam satu siri untuk mendapatkannya.</div>'}</div></div>`);
     return;
   }
   const siri = await semuaSiri();
-  akar.innerHTML = halamanApp('kuliah', `<div class="halaman"><div class="page-head"><nav class="crumb" style="margin-bottom:14px"><a href="#/">Utama</a><span>/</span><span style="color:var(--ink-2)">Kuliah saya</span></nav><h1>Kuliah saya</h1><p class="sub">Semua siri dan kemajuan anda.</p></div>
-    <div class="panel-card" style="margin-top:16px"><div class="muncul">${siri.map(barisSiri).join('') || '<p class="tiada-isi">Kandungan akan datang.</p>'}</div></div></div>`);
+  const status = (c) => { const n = c.subject.length, s = c.subject.filter((x) => x.selesai).length; return n && s === n ? 'khatam' : s ? 'jalan' : 'belum'; };
+  const bilKuliahKhatam = siri.reduce((j, c) => j + c.subject.filter((x) => x.selesai).length, 0);
+  const baris = (c, i) => {
+    const n = c.subject.length, s = c.subject.filter((x) => x.selesai).length, p = pct(s, n), st = status(c);
+    return `<a class="baris-saya" href="#/course/${encodeURIComponent(c.slug)}" data-status="${st}"><div class="${gradKad(i)}">${h(c.tajuk)}</div>
+      <div><h3>${h(c.tajuk)}</h3><small>${st === 'belum' ? `Belum mula · ${n} kuliah` : `${s} daripada ${n} kuliah`}</small><div class="bar-kemajuan"><i style="width:${p}%"></i></div></div><span class="pct-s">${p}%</span></a>`;
+  };
+  akar.innerHTML = halamanApp('dashboard', `${kepalaProfil()}${notisDash()}<div class="dash-s">${menuDash('saya')}<div>
+    <div class="kad-stat"><div>Sedang ditonton<b>${siri.filter((c) => status(c) === 'jalan').length}</b></div><div>Siri khatam<b>${siri.filter((c) => status(c) === 'khatam').length}</b></div><div>Kuliah khatam<b>${bilKuliahKhatam}</b></div></div>
+    <div class="tab-dash" role="tablist">${[['semua', 'Semua'], ['jalan', 'Sedang ditonton'], ['khatam', 'Khatam']].map(([k, t], i) => `<button type="button" role="tab" data-act="tab-dash" data-tab="${k}" aria-selected="${i === 0}">${t}</button>`).join('')}</div>
+    <div id="senaraiSaya">${siri.length ? siri.map(baris).join('') : '<div class="info-s">Kandungan akan datang.</div>'}</div>
+    <p class="kosong-lms" id="kosongSaya" hidden>Tiada siri dalam kategori ini.</p></div></div>`);
 }
 
 // ---------- siri dan kuliah ----------
@@ -656,7 +324,7 @@ async function halamanCourse(slug) {
   const berkunci = d.subject.some((x) => !x.boleh_tonton);
   akar.innerHTML = halamanApp('kuliah', `<div class="halaman">
     <div class="page-head">
-      <nav class="crumb" style="margin-bottom:14px"><a href="#/">Utama</a><span>/</span><a href="#/kuliah">Kuliah saya</a><span>/</span><span style="color:var(--ink-2)">${h(d.course.tajuk)}</span></nav>
+      <nav class="crumb" style="margin-bottom:14px"><a href="/">Home</a><span>/</span><a href="#/dashboard">Kuliah saya</a><span>/</span><span style="color:var(--ink-2)">${h(d.course.tajuk)}</span></nav>
       <div class="page-head-top">
         <div><h1>${h(d.course.tajuk)}</h1>${d.course.guru ? `<p class="sub guru-siri">Bersama ${h(d.course.guru)}</p>` : ''}${d.course.huraian ? `<p class="sub">${h(d.course.huraian)}</p>` : ''}</div>
         ${d.log_masuk ? `<div class="head-stat"><b class="tnum">${pct(s, n)}%</b><span>${s} daripada ${n} selesai</span></div>` : ''}
@@ -738,7 +406,7 @@ async function halamanSubject(id) {
         : kadLanggan()}</div>`;
   akar.innerHTML = halamanApp('kuliah', `<div class="halaman">
     <div class="page-head">
-      <nav class="crumb" style="margin-bottom:14px"><a href="#/">Utama</a><span>/</span><a href="#/kuliah">Kuliah saya</a><span>/</span><a href="#/course/${encodeURIComponent(d.course.slug)}">${h(d.course.tajuk)}</a></nav>
+      <nav class="crumb" style="margin-bottom:14px"><a href="/">Home</a><span>/</span><a href="#/dashboard">Kuliah saya</a><span>/</span><a href="#/course/${encodeURIComponent(d.course.slug)}">${h(d.course.tajuk)}</a></nav>
       <div class="page-head-top">
         <div><h1>Kuliah ${dua(d.kedudukan)} · ${h(s.tajuk)}</h1><p class="sub">${h(d.course.tajuk)}${d.course.guru ? ` · ${h(d.course.guru)}` : ''} · kuliah ${d.kedudukan} daripada ${d.jumlah}</p></div>
         ${d.log_masuk ? `<div class="head-stat"><b class="tnum">${pct(khatam, n)}%</b><span>siri selesai</span></div>` : ''}
@@ -867,7 +535,7 @@ function halamanAkaun() {
   const l = saya.langganan;
   const notis = l.notis ? (() => { const [teks, kelas, label] = NOTIS[l.notis](Math.max(0, l.bakiHari)); return `<div class="row-item ${kelas}" style="margin-top:14px"><div class="rt"><b>${teks}</b><small><em class="${kelas}">${label}</em></small></div></div>`; })() : '';
   akar.innerHTML = halamanApp('', `<div class="halaman">
-    <div class="page-head"><nav class="crumb" style="margin-bottom:14px"><a href="#/">Utama</a><span>/</span><span style="color:var(--ink-2)">Akaun</span></nav><h1>Akaun</h1></div>
+    <div class="page-head"><nav class="crumb" style="margin-bottom:14px"><a href="/">Home</a><span>/</span><span style="color:var(--ink-2)">Akaun</span></nav><h1>Akaun</h1></div>
     <div class="lesson-grid" style="margin-top:16px">
       <div class="lesson-main"><div class="panel-card">
         <div class="panel-title"><h3>Maklumat akaun</h3></div>
@@ -904,14 +572,6 @@ const TINDAKAN = {
     panel.querySelectorAll('[role=tab]').forEach((t) => t.setAttribute('aria-selected', String(t === el)));
     panel.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== el.dataset.tab; });
   },
-  menu(el) {
-    const m = document.getElementById('skrinMenu');
-    m.classList.add('terbuka'); m.setAttribute('aria-hidden', 'false');
-    el.setAttribute('aria-expanded', 'true');
-    document.body.style.overflow = 'hidden';
-    setTimeout(() => m.querySelector('.skrin-tutup')?.focus({ preventScroll: true }), 60);
-  },
-  'menu-tutup'() { tutupMenu(); },
   async 'simpan-golongan'(el) {
     const kotak = el.closest('[data-kod-borang]'), g = kotak.querySelector('input[name=golongan]:checked').value;
     const ok = await hantarGolongan(g === 'awam' ? { pilihan: 'awam' } : { kod: kotak.querySelector('#kodDaftar').value }, kotak);
@@ -945,27 +605,36 @@ const TINDAKAN = {
     if (r.ok || r.status === 404 || r.status === 409) await segarSoalan(location.hash.split('/')[2]);
   },
   pasang() { return pasangApp(); },
-  gulung(el) {
-    tutupMenu();
-    document.getElementById(el.dataset.sasaran)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  paparan(el) {
+    tapisLms.paparan = el.dataset.nilai;
+    akar.querySelectorAll('.togol button').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+    binaSenaraiLms();
   },
-  tapis(el) {
-    akar.querySelectorAll('.tabs .tab').forEach((t) => t.setAttribute('aria-selected', String(t === el)));
-    akar.querySelectorAll('#gridCourse .course').forEach((c) => { c.hidden = el.dataset.tapis !== 'semua' && c.dataset.akses !== el.dataset.tapis; });
+  'terap-tapis'() {
+    for (const k of ['guru', 'harga']) tapisLms[k] = new Set([...akar.querySelectorAll(`.penapis input[data-tapis=${k}]:checked`)].map((i) => i.value));
+    binaSenaraiLms();
   },
-  kitaran(el) {
-    akar.querySelectorAll('.plan-toggle button').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
-    const tahun = el.dataset.kitaran === 'tahun';
-    document.getElementById('hargaPlan').textContent = harga(tahun ? 'tahun' : 'bulan') || '—';
-    document.getElementById('kitaranPlan').textContent = tahun ? '/tahun' : '/bulan';
-    document.getElementById('notaPlan').textContent = tahun ? 'Bayar setahun sekali, jimat 2 bulan.' : 'Bayar bulanan. Tiada potongan automatik.';
+  'reset-tapis'() {
+    tapisLms.guru.clear(); tapisLms.harga.clear(); tapisLms.cari = '';
+    akar.querySelectorAll('.penapis input').forEach((i) => { i.checked = false; });
+    const c = document.getElementById('cariLms'); if (c) c.value = '';
+    binaSenaraiLms();
+  },
+  'tab-dash'(el) {
+    akar.querySelectorAll('.tab-dash button').forEach((b) => b.setAttribute('aria-selected', String(b === el)));
+    let ada = 0;
+    akar.querySelectorAll('#senaraiSaya .baris-saya').forEach((b) => { const tunjuk = el.dataset.tab === 'semua' || b.dataset.status === el.dataset.tab; b.hidden = !tunjuk; if (tunjuk) ada++; });
+    document.getElementById('kosongSaya').hidden = ada > 0;
   },
 };
 
 document.addEventListener('input', (e) => {
+  if (e.target.id === 'cariLms') { tapisLms.cari = e.target.value; binaSenaraiLms(); return; }
   if (e.target.id !== 'teksSoalan') return;
   const k = document.getElementById('kiraSoalan'); if (k) k.textContent = `${e.target.value.length} / 1000`;
 });
+
+document.addEventListener('change', (e) => { if (e.target.id === 'susunLms') { tapisLms.susun = e.target.value; binaSenaraiLms(); } });
 
 document.addEventListener('click', async (e) => {
   const pergi = e.target.closest('[data-pergi]');
@@ -984,21 +653,16 @@ document.addEventListener('click', async (e) => {
 
 // ---------- laluan ----------
 
-const KEDALAMAN = { '': 0, kuliah: 1, akaun: 1, masuk: 1, golongan: 1, course: 1, subject: 2 };
-
 async function laluan() {
-  document.body.style.overflow = ''; // buka kunci skrol jika menu skrin penuh terbuka semasa pindah halaman
   if (pemain) { try { pemain.destroy(); } catch { /* sudah dibuang */ } pemain = null; }
   const [nama, nilai] = (location.hash || '#/').slice(2).split('/');
   if (nama !== 'masuk' && nama !== 'akaun' && nama !== 'golongan') { try { sessionStorage.setItem('kh-kembali', location.hash || '#/'); } catch { /* storan disekat */ } }
   // Pengguna baharu mesti memilih golongan (awam, atau pelajar / ahli organisasi dengan kod) sebelum meneruskan.
   if (saya?.golongan?.perluPilih && nama !== 'golongan' && nama !== 'masuk') { location.hash = '#/golongan'; return; }
-  const dalam = KEDALAMAN[nama] ?? 0;
-  const arah = dalam < kedalamanLalu ? 'dari-kiri' : '';
-  kedalamanLalu = dalam;
   try {
-    if (!nama) await (saya ? dashboard() : lamanAwam());
-    else if (nama === 'kuliah') await kuliahSaya();
+    if (!nama) await halamanKuliah();
+    else if (nama === 'dashboard') await dashboard(nilai === 'sijil' ? 'sijil' : 'saya');
+    else if (nama === 'kuliah') { location.hash = '#/dashboard'; return; }
     else if (nama === 'course' && nilai) await halamanCourse(decodeURIComponent(nilai));
     else if (nama === 'subject' && nilai) await halamanSubject(nilai);
     else if (nama === 'masuk') halamanMasuk();
@@ -1008,18 +672,17 @@ async function laluan() {
   } catch (e) {
     akar.innerHTML = ralatHalaman(e);
   }
-  if (arah) akar.querySelector('.halaman')?.classList.add(arah);
+  window.KH_rangka?.tetapLogMasuk(!!saya);
+  tandaNav();
   window.scrollTo(0, 0);
   paparPasang();
-  window.KH_efek?.pasang(akar); // kesan masuk semasa skrol pada elemen halaman baharu
-  window.KH_efek?.semakSkrol();
 }
 
 // Warna tema daripada Tetapan laman; disimpan supaya muatan seterusnya terus berwarna betul.
-const BRAND_WARNA = { hijau: '#0B6B4F', biru: '#1D4ED8', ungu: '#6D28D9', marun: '#8B1E3F', arang: '#1F2937' };
+const BRAND_WARNA = { kuning: '#F0C60E', hijau: '#0B6B4F', biru: '#1D4ED8', ungu: '#6D28D9', marun: '#8B1E3F', arang: '#1F2937' };
 function pasangWarna(w) {
-  const warna = BRAND_WARNA[w] ? w : 'hijau';
-  if (warna === 'hijau') document.documentElement.removeAttribute('data-warna'); else document.documentElement.setAttribute('data-warna', warna);
+  const warna = BRAND_WARNA[w] ? w : 'kuning';
+  if (warna === 'kuning') document.documentElement.removeAttribute('data-warna'); else document.documentElement.setAttribute('data-warna', warna);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', BRAND_WARNA[warna]);
   try { localStorage.setItem('kh-warna', warna); } catch { /* storan disekat */ }
 }
@@ -1033,7 +696,7 @@ async function mula() {
   try { const k = await dapat('/api/konfig'); konfig = { ...konfig, ...k, laman: { ...konfig.laman, ...(k.laman || {}) } }; } catch { /* guna lalai */ }
   document.title = konfig.laman.nama;
   pasangWarna(konfig.laman.warna);
-  await muatSaya();
+  await Promise.all([muatSaya(), muatRangka()]);
   window.addEventListener('hashchange', laluan);
   await laluan();
   // PWA: daftar service worker (tidak menyekat paparan; gagal secara senyap jika tidak disokong).

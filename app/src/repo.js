@@ -109,7 +109,8 @@ export function repoD1(db) {
     async senaraiCourse({ termasukDraf = false } = {}) {
       const sql = `SELECT c.*,
           (SELECT COUNT(*) FROM subject s WHERE s.course_id = c.id) AS bil_subject,
-          (SELECT COUNT(*) FROM subject s WHERE s.course_id = c.id AND s.status = 'terbit') AS bil_subject_terbit
+          (SELECT COUNT(*) FROM subject s WHERE s.course_id = c.id AND s.status = 'terbit') AS bil_subject_terbit,
+          (SELECT COUNT(DISTINCT p.pengguna_id) FROM progress p JOIN subject s ON s.id = p.subject_id WHERE s.course_id = c.id) AS bil_pelajar
         FROM course c ${termasukDraf ? '' : `WHERE c.status = 'terbit'`} ORDER BY c.urutan, c.id`;
       return (await db.prepare(sql).all()).results;
     },
@@ -194,9 +195,16 @@ export function repoD1(db) {
     padamSemakan: (id) => jalan('DELETE FROM semakan WHERE id = ?', id),
 
     // ---- artikel ----
-    async senaraiArtikel({ termasukDraf = false } = {}) {
-      return (await db.prepare(`SELECT id, slug, tajuk, ringkasan, gambar, gambar_alt, bil_perkataan, status, dicipta_pada, dikemas_kini_pada, diterbit_pada FROM artikel
-        ${termasukDraf ? '' : `WHERE status = 'terbit'`} ORDER BY COALESCE(diterbit_pada, dicipta_pada) DESC, id DESC`).all()).results;
+    // jenis: 'artikel' | 'aktiviti' | 'halaman'. Sebelum migrasi 0011 lajur jenis belum wujud: semua baris dianggap artikel.
+    async senaraiArtikel({ termasukDraf = false, jenis = 'artikel' } = {}) {
+      const lajur = 'id, slug, tajuk, ringkasan, gambar, gambar_alt, bil_perkataan, status, dicipta_pada, dikemas_kini_pada, diterbit_pada';
+      const susun = 'ORDER BY COALESCE(diterbit_pada, dicipta_pada) DESC, id DESC';
+      try {
+        return (await db.prepare(`SELECT ${lajur}, jenis FROM artikel WHERE jenis = ?${termasukDraf ? '' : ` AND status = 'terbit'`} ${susun}`).bind(jenis).all()).results;
+      } catch {
+        if (jenis !== 'artikel') return [];
+        return (await db.prepare(`SELECT ${lajur} FROM artikel ${termasukDraf ? '' : `WHERE status = 'terbit'`} ${susun}`).all()).results;
+      }
     },
     artikelDariId: (id) => satu('SELECT * FROM artikel WHERE id = ?', id),
     artikelDariSlug: (slug) => satu('SELECT * FROM artikel WHERE slug = ?', slug),
@@ -208,9 +216,10 @@ export function repoD1(db) {
       return `${asas}-${Date.now().toString(36)}`;
     },
     async ciptaArtikel(a, masa) {
-      const r = await jalan(`INSERT INTO artikel (slug, tajuk, ringkasan, meta_description, gambar, gambar_alt, isi, bil_perkataan, status, dicipta_pada, dikemas_kini_pada, diterbit_pada)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, a.slug, a.tajuk, a.ringkasan ?? '', a.meta_description ?? '', a.gambar ?? null, a.gambar_alt ?? '',
-        a.isi ?? '', a.bil_perkataan ?? 0, a.status ?? 'draf', masa, masa, a.status === 'terbit' ? masa : null);
+      const khas = a.jenis && a.jenis !== 'artikel'; // lajur jenis hanya ditulis bila bukan lalai, supaya artikel biasa berfungsi sebelum migrasi 0011
+      const r = await jalan(`INSERT INTO artikel (slug, tajuk, ringkasan, meta_description, gambar, gambar_alt, isi, bil_perkataan, status, dicipta_pada, dikemas_kini_pada, diterbit_pada${khas ? ', jenis' : ''})
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${khas ? ', ?' : ''})`, a.slug, a.tajuk, a.ringkasan ?? '', a.meta_description ?? '', a.gambar ?? null, a.gambar_alt ?? '',
+        a.isi ?? '', a.bil_perkataan ?? 0, a.status ?? 'draf', masa, masa, a.status === 'terbit' ? masa : null, ...(khas ? [a.jenis] : []));
       return satu('SELECT * FROM artikel WHERE id = ?', r.meta.last_row_id);
     },
     async kemaskiniArtikel(id, nilai, masa) {
