@@ -46,6 +46,9 @@ export function kakiHtml(laman) {
 </div><div class="hakcipta">Copyright ${new Date().getFullYear()} ${h(laman.nama)}</div></footer>`;
 }
 
+// Garis menegak halus di latar putih dengan titisan kuning yang bergerak (gerakan dimatikan jika pengguna memilih kurang gerakan).
+export const GARIS_LATAR = '<div class="garis-latar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>';
+
 export const waHtml = (laman) => (nomborWa(laman.wa_nombor)
   ? `<a class="wa" href="${h(pautanWa(laman.wa_nombor))}" target="_blank" rel="noopener" aria-label="Hubungi melalui WhatsApp">${IKON_WA}</a>` : '');
 
@@ -83,6 +86,7 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow">' : '<meta name="ro
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body class="situs">
+${GARIS_LATAR}
 ${kepalaHtml(laman, aktif)}
 <main>
 ${band ? `<div class="jalur"><div class="bekas"><h1>${h(band)}</h1></div></div>
@@ -92,6 +96,7 @@ ${mentah ? badan : `<div class="kandungan"><div class="bekas">${badan}</div></di
 ${kakiHtml(laman)}
 ${waHtml(laman)}
 <script src="/rangka.js" defer></script>
+<script src="/gerak.js" defer></script>
 </body>
 </html>`;
 }

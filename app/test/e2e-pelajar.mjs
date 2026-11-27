@@ -11,6 +11,7 @@ import { mulaWorker, sha256, tokenRawak } from './e2e-sedia.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const SKRIN = process.env.SKRIN_DIR;
+const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const BELI = 'https://contoh.bcl.my/form/advance';
 const ADMIN = 'admin@contoh.my', PELAJAR = 'pelajar@contoh.my', AHLI = 'ahli@contoh.my';
 const V = { a1: 'aaaaaaaaaaa', a2: 'bbbbbbbbbbb', b1: 'ccccccccccc', b2: 'ddddddddddd', b3: 'eeeeeeeeeee', r1: 'fffffffffff' };
@@ -96,7 +97,7 @@ try {
     await p.locator('#menu-butang').click();
     assert.deepEqual(await p.locator('#menu-nav a:visible').allTextContents(), ['Home', 'Kuliah Haraki LMS', 'Tentang Kami', 'Artikel', 'Aktiviti', 'Log masuk']);
     assert.equal(await p.locator('#menu-nav a.aktif').textContent(), 'Home');
-    assert.deepEqual(await p.locator('.statistik b').allTextContents(), ['3', '5', '2']); // 3 siri, 5 kuliah terbit, 2 peserta (admin tidak dikira)
+    assert.deepEqual(await p.locator('.kad-stat-s b').allTextContents(), ['3', '5', '2']); // 3 siri, 5 kuliah terbit, 2 peserta (admin tidak dikira)
     const teks = await p.locator('body').innerText();
     assert.ok(teks.includes('Asas Percuma') && teks.includes('Fiqh Advance') && !teks.includes('Course Rahsia'));
     assert.equal(await p.locator('a.wa').getAttribute('href'), 'https://wa.me/60134874206');
@@ -104,6 +105,28 @@ try {
     await p.locator('#menu-butang').click();
     assert.equal(await p.locator('footer').getByText('+60 13-487 4206').count(), 1);
     await skrin(p, '10-pelawat-home');
+  });
+
+  await langkah('carousel Home: slaid bertukar sendiri, anak panah dan titik berfungsi, slaid tidak aktif tidak boleh difokus', async () => {
+    const { ctx: ca } = await konteks(token.admin);
+    const muat = async (nama) => (await (await ca.request.post(B + '/api/admin/media', { data: Buffer.from(PNG1), headers: { 'content-type': 'image/png' } })).json()).url;
+    const [g1, g2] = [await muat(), await muat()];
+    assert.ok((await ca.request.put(B + '/api/admin/tetapan', { data: { hero_gambar: `${g1}\n${g2}` } })).ok());
+    await ca.close();
+    const { ctx, page: p } = await konteks(null, { width: 1280, height: 800 });
+    await p.goto(B + '/');
+    const aktif = () => p.evaluate(() => [...document.querySelectorAll('.hk-slaid')].findIndex((s) => s.classList.contains('aktif')));
+    assert.equal(await p.locator('.hk-slaid').count(), 2);
+    assert.equal(await aktif(), 0);
+    assert.equal(await p.locator('.hk-slaid').nth(1).getAttribute('inert'), '');
+    await p.waitForFunction(() => document.querySelectorAll('.hk-slaid')[1].classList.contains('aktif'), null, { timeout: 9000 }); // automatik
+    await p.locator('.hk-anak.kanan').click();
+    assert.equal(await aktif(), 0);
+    await p.locator('.hk-titik button').nth(1).click();
+    assert.equal(await aktif(), 1);
+    assert.equal(await p.locator('.hk-titik button').nth(1).getAttribute('aria-current'), 'true');
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await ctx.close();
   });
 
   await langkah('pelawat: Kuliah Haraki LMS. Senarai siri dengan penapis Guru dan Harga (Free/Advance), cari, susun dan paparan grid', async () => {

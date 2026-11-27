@@ -30,7 +30,8 @@ export const MEDAN = {
   tiktok_url: { maks: 200, lalai: '' },
   telegram_url: { maks: 200, lalai: '' },
   youtube_url: { maks: 200, lalai: '' },
-  hero_gambar: { maks: 200, lalai: '' }, // gambar utama Home: /media/<nama> (muat naik di panel Artikel) atau https://... // tempoh log masuk (hari) sebelum perlu log masuk semula; 1 hingga 365
+  hero_gambar: { maks: 1300, lalai: '' }, // gambar carousel Home, satu setiap baris (maksimum 6): /media/<nama> (muat naik di panel) atau https://...
+  hero_aktiviti: { maks: 5, lalai: 'ya' }, // 'ya' = aktiviti terbaharu yang bergambar turut menjadi slaid carousel Home // tempoh log masuk (hari) sebelum perlu log masuk semula; 1 hingga 365
 };
 export const LALAI = Object.fromEntries(Object.entries(MEDAN).map(([k, v]) => [k, v.lalai]));
 
@@ -63,7 +64,13 @@ export function sahkanTetapan(b) {
       nilai[k] = n; continue;
     }
     if (/_url$/.test(k) && t && !/^https:\/\/[^\s<>"']+$/.test(t)) return { ok: false, sebab: 'pautan-tidak-sah', medan: k };
-    if (k === 'hero_gambar' && t && !/^(\/media\/[0-9a-f]{20}\.(webp|png|jpg)|https:\/\/[^\s<>"']+)$/.test(t)) return { ok: false, sebab: 'gambar-tidak-sah', medan: k };
+    if (k === 'hero_gambar') {
+      const baris = t.split(/\n+/).map((x) => x.trim()).filter(Boolean);
+      if (baris.length > 6) return { ok: false, sebab: 'terlalu-banyak-gambar', medan: k };
+      if (baris.some((x) => !/^(\/media\/[0-9a-f]{20}\.(webp|png|jpg)|https:\/\/[^\s<>"']+)$/.test(x))) return { ok: false, sebab: 'gambar-tidak-sah', medan: k };
+      nilai[k] = baris.join('\n'); continue;
+    }
+    if (k === 'hero_aktiviti' && t && t !== 'ya' && t !== 'tidak') return { ok: false, sebab: 'medan-tidak-sah', medan: k };
     if (k === 'hari_sesi' && t && !(/^\d{1,3}$/.test(t) && Number(t) >= 1 && Number(t) <= 365)) return { ok: false, sebab: 'hari-sesi-tidak-sah', medan: k };
     if (k === 'papar_peserta' && t && t !== 'ya' && t !== 'tidak') return { ok: false, sebab: 'medan-tidak-sah', medan: k };
     if (k === 'emel_hubungan' && t && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t)) return { ok: false, sebab: 'emel-tidak-sah', medan: k };
@@ -95,3 +102,6 @@ export function paparTelefon(n) {
   const m = d.match(/^60(\d{2})(\d{3,4})(\d{4})$/);
   return m ? `+60 ${m[1]}-${m[2]} ${m[3]}` : (d ? '+' + d : '');
 }
+
+// Senarai gambar carousel Home daripada tetapan (satu setiap baris).
+export const gambarHero = (laman) => String(laman.hero_gambar || '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 6);

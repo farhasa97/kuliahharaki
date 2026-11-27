@@ -141,6 +141,9 @@ const gradKad = (i) => `gambar-kad g${(i % 6) + 1}`;
 const IKON_GRID = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1"/><rect x="9" y="9" width="5.5" height="5.5" rx="1"/></svg>';
 const IKON_SENARAI = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="2.4" rx="1"/><rect x="1.5" y="6.8" width="13" height="2.4" rx="1"/><rect x="1.5" y="11.1" width="13" height="2.4" rx="1"/></svg>';
 const khasGol = (c) => (c.golongan && c.golongan !== 'awam');
+const IKON_MAIN_K = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>';
+// Latar kad: thumbnail YouTube jika siri ada kuliah yang boleh ditonton umum; jika tiada atau gagal dimuat, tajuk di atas latar gelap.
+const gambarSiri = (c, i, label = true) => `<div class="${gradKad(i)}"><span>${h(c.tajuk)}</span>${c.thumb ? `<img src="${h(c.thumb)}" alt="" loading="lazy" onerror="this.remove()"><i class="main-kad">${IKON_MAIN_K}</i>` : ''}${label ? `<b class="label-kad ${c.akses === 'percuma' ? 'free' : 'advance'}">${c.akses === 'percuma' ? 'Free' : 'Advance'}</b>` : ''}</div>`;
 
 function hasilLms() {
   const q = tapisLms.cari.trim().toLowerCase();
@@ -154,10 +157,10 @@ function hasilLms() {
 function barisKuliahLms(c, i) {
   const percumaC = c.akses === 'percuma';
   return `<a class="baris-kuliah" href="#/course/${encodeURIComponent(c.slug)}">
-    <div class="${gradKad(i)}">${h(c.tajuk)}</div>
+    ${gambarSiri(c, i)}
     <div><h3>${h(c.tajuk)}</h3>
       <div class="meta-s">${c.guru ? `<span><i class="av">${h((c.guru.trim()[0] || '?').toUpperCase())}</i>${h(c.guru)}</span>` : ''}<span title="Bilangan kuliah">&#9636; ${c.bil_subject}</span><span title="Bilangan pelajar">&#9787; ${c.bil_pelajar || 0}</span>
-        <span class="${percumaC ? 'free' : 'advance'}">${percumaC ? 'Free' : 'Advance'}</span>${khasGol(c) ? `<span>${h(LABEL_GOL[c.golongan] || '')}${c.terkunci_golongan ? ' (perlu kod)' : ''}</span>` : ''}${c.selesai != null ? `<span>${c.selesai}/${c.bil_subject} khatam</span>` : ''}</div>
+        <span>${percumaC ? 'Siri percuma' : 'Siri Advance'}</span>${khasGol(c) ? `<span>${h(LABEL_GOL[c.golongan] || '')}${c.terkunci_golongan ? ' (perlu kod)' : ''}</span>` : ''}${c.selesai != null ? `<span>${c.selesai}/${c.bil_subject} khatam</span>` : ''}</div>
       ${c.huraian ? `<p>${h(c.huraian.length > 150 ? c.huraian.slice(0, 147) + '...' : c.huraian)}</p>` : ''}</div></a>`;
 }
 
@@ -276,7 +279,7 @@ async function dashboard(tab = 'saya') {
   const bilKuliahKhatam = siri.reduce((j, c) => j + c.subject.filter((x) => x.selesai).length, 0);
   const baris = (c, i) => {
     const n = c.subject.length, s = c.subject.filter((x) => x.selesai).length, p = pct(s, n), st = status(c);
-    return `<a class="baris-saya" href="#/course/${encodeURIComponent(c.slug)}" data-status="${st}"><div class="${gradKad(i)}">${h(c.tajuk)}</div>
+    return `<a class="baris-saya" href="#/course/${encodeURIComponent(c.slug)}" data-status="${st}">${gambarSiri(c, i, false)}
       <div><h3>${h(c.tajuk)}</h3><small>${st === 'belum' ? `Belum mula · ${n} kuliah` : `${s} daripada ${n} kuliah`}</small><div class="bar-kemajuan"><i style="width:${p}%"></i></div></div><span class="pct-s">${p}%</span></a>`;
   };
   akar.innerHTML = halamanApp('dashboard', `${kepalaProfil()}${notisDash()}<div class="dash-s">${menuDash('saya')}<div>
@@ -675,6 +678,7 @@ async function laluan() {
   window.KH_rangka?.tetapLogMasuk(!!saya);
   tandaNav();
   window.scrollTo(0, 0);
+  window.KH_gerak?.pasang(akar);
   paparPasang();
 }
 

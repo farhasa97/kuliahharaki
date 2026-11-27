@@ -5,7 +5,9 @@
 
 import { bacaKuki, hashToken } from './lib/sesi.js';
 import { perananPenuh, senaraiAdmin } from './lib/peranan.js';
-import { gabungTetapan, urlLogo, LALAI } from './lib/tetapan.js';
+import { gabungTetapan, urlLogo, LALAI, gambarHero } from './lib/tetapan.js';
+import { thumbAwam, urlThumb } from './lib/pelajar.js';
+import { hariIni } from './lib/langganan.js';
 import { h, paparMarkdown, tarikhMy } from './lib/artikel.js';
 import { halamanPenuh } from './rangka.js';
 
@@ -31,7 +33,7 @@ const minitBaca = (a) => Math.max(1, Math.round((a.bil_perkataan || 0) / 200));
 
 function kadArtikel(jenis, a, i) {
   const j = JENIS[jenis];
-  const gambar = a.gambar ? `<img src="${h(a.gambar)}" alt="${h(a.gambar_alt || a.tajuk)}" loading="lazy">` : h(a.tajuk);
+  const gambar = `<span>${h(a.tajuk)}</span>${a.gambar ? `<img src="${h(a.gambar)}" alt="${h(a.gambar_alt || a.tajuk)}" loading="lazy">` : ''}`;
   return `<a class="kad-s" href="${j.awalan}/${h(a.slug)}"><div class="gambar-kad g${(i % 6) + 1}">${gambar}</div>
     <div class="isi-kad"><h3>${h(a.tajuk)}</h3><div class="meta-s"><span>${tarikhMy(a.diterbit_pada)}</span>${j.minit ? `<span>${minitBaca(a)} minit bacaan</span>` : ''}</div>${a.ringkasan ? `<p>${h(a.ringkasan)}</p>` : ''}</div></a>`;
 }
@@ -50,37 +52,73 @@ async function adminSemasa(req, env, repo, now) {
 async function petaGuru(repo) { try { return new Map((await repo.senaraiGuru()).map((g) => [g.emel, g.nama])); } catch { return new Map(); } }
 
 // ---------- Home ----------
-async function halamanHome({ env, repo, laman, tapak, boleh }) {
+const IKON_KIRI = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3 5 8l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const IKON_KANAN = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const IKON_MAIN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>';
+const hantu = (teks) => `<span class="hantu" aria-hidden="true">${h(teks)}</span>`;
+
+// Kad kuliah: thumbnail YouTube jika ada kuliah yang boleh ditonton umum; jika gambar gagal dimuat, tajuk di atas latar gelap kekal.
+export const kadKursus = (c, i, namaGuru) => `<a class="kad-s" href="/lms/#/course/${encodeURIComponent(c.slug)}"><div class="gambar-kad g${(i % 6) + 1}"><span>${h(c.tajuk)}</span>
+    ${c.thumb ? `<img src="${h(c.thumb)}" alt="" loading="lazy" onerror="this.remove()"><i class="main-kad">${IKON_MAIN}</i>` : ''}<b class="label-kad ${c.akses === 'percuma' ? 'free' : 'advance'}">${c.akses === 'percuma' ? 'Free' : 'Advance'}</b></div>
+    <div class="isi-kad"><h3>${h(c.tajuk)}</h3><div class="meta-s">${namaGuru ? `<span>${h(namaGuru)}</span>` : ''}<span>${c.bil_subject_terbit} kuliah</span></div></div></a>`;
+
+// Slaid carousel: setiap gambar Home membawa mesej utama; aktiviti bergambar terbaharu menjadi slaid tambahan.
+function slaidHero(laman, aktiviti) {
+  const utama = { kicker: `Selamat datang ke ${laman.nama}`, tajuk: tajukSorot(laman.hero_tajuk), teks: laman.hero_teks,
+    butang: [['Mula Belajar', '/lms/#/masuk', ''], ['Lihat Kuliah', '/lms/', ' garis']] };
+  const gambar = gambarHero(laman);
+  const slaid = gambar.length ? gambar.map((g) => ({ ...utama, gambar: g, alt: laman.nama })) : [{ ...utama, gambar: null }];
+  if (laman.hero_aktiviti !== 'tidak') {
+    for (const a of aktiviti.filter((x) => x.gambar).slice(0, 4)) {
+      slaid.push({ kicker: 'Aktiviti', tajuk: h(a.tajuk), teks: a.ringkasan, gambar: a.gambar, alt: a.gambar_alt || a.tajuk, butang: [['Lihat aktiviti', `/aktiviti/${a.slug}`, '']] });
+    }
+  }
+  return slaid;
+}
+
+function heroHtml(slaid) {
+  const n = slaid.length;
+  return `<section class="hero-k"${n > 1 ? ' data-karusel aria-roledescription="carousel"' : ''} aria-label="Sorotan" tabindex="-1">
+    ${slaid.map((s, i) => `<div class="hk-slaid${i === 0 ? ' aktif' : ''}" role="group" aria-roledescription="slide" aria-label="${i + 1} daripada ${n}">
+      ${s.gambar ? `<img class="hk-gambar" src="${h(s.gambar)}" alt="${h(s.alt)}"${i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'}>` : '<div class="hk-gambar hk-kosong"></div>'}
+      <div class="hk-isi"><div class="bekas"><p class="hk-kicker">${h(s.kicker)}</p>
+        ${i === 0 ? `<h1 class="hk-tajuk">${s.tajuk}</h1>` : `<h2 class="hk-tajuk">${s.tajuk}</h2>`}
+        ${s.teks ? `<p class="hk-teks">${h(s.teks)}</p>` : ''}
+        <div class="aksi">${s.butang.map(([l, href, k]) => `<a class="btn-s${k}" href="${h(href)}">${l}</a>`).join('')}</div></div></div></div>`).join('')}
+    <div class="hk-grid" aria-hidden="true"></div>
+    ${n > 1 ? `<button class="hk-anak kiri" type="button" aria-label="Slaid sebelum">${IKON_KIRI}</button><button class="hk-anak kanan" type="button" aria-label="Slaid seterusnya">${IKON_KANAN}</button>
+    <div class="hk-titik">${slaid.map((_, i) => `<button type="button" aria-label="Slaid ${i + 1}" aria-current="${i === 0}"></button>`).join('')}</div><div class="hk-masa" aria-hidden="true"></div>` : ''}
+  </section>`;
+}
+
+async function halamanHome({ env, repo, laman, tapak, boleh, now }) {
   const kursus = (await repo.senaraiCourse().catch(() => [])).filter((c) => c.bil_subject_terbit > 0 && (c.golongan || 'awam') === 'awam');
   const baharu = [...kursus].sort((a, b) => b.id - a.id).slice(0, 3);
+  const hari = hariIni(now);
+  await Promise.all(baharu.map(async (c) => { c.thumb = urlThumb(thumbAwam(c, await repo.senaraiSubject(c.id).catch(() => []), hari)); }));
   const guru = await petaGuru(repo);
   const bilKuliah = kursus.reduce((j, c) => j + c.bil_subject_terbit, 0);
   const peserta = laman.papar_peserta === 'tidak' ? 0 : await repo.bilPeserta(senaraiAdmin(env)).catch(() => 0);
   const artikel = (await repo.senaraiArtikel().catch(() => [])).slice(0, 3);
-  const aktiviti = (await repo.senaraiArtikel({ jenis: 'aktiviti' }).catch(() => [])).slice(0, 3);
-  const stat = [[kursus.length, 'Siri<br>Kuliah'], [bilKuliah, 'Kuliah<br>Video'], ...(peserta > 0 ? [[peserta.toLocaleString('en-US'), 'Peserta<br>Berdaftar']] : [])];
-
-  const kadKursus = (c, i) => `<a class="kad-s" href="/lms/#/course/${encodeURIComponent(c.slug)}"><div class="gambar-kad g${(i % 6) + 1}">${h(c.tajuk)}</div>
-    <div class="isi-kad"><h3>${h(c.tajuk)}</h3><div class="meta-s">${c.guru_emel && guru.get(c.guru_emel) ? `<span>${h(guru.get(c.guru_emel))}</span>` : ''}<span>${c.bil_subject_terbit} kuliah</span><span class="${c.akses === 'percuma' ? 'free' : 'advance'}">${c.akses === 'percuma' ? 'Free' : 'Advance'}</span></div></div></a>`;
-  const seksyen = (tajuk, sorot, kad, pautan, label) => (kad.length ? `<section class="bahagian"><div class="bekas"><h2 class="tajuk-s">${tajuk} <mark>${sorot}</mark></h2>
+  const aktiviti = await repo.senaraiArtikel({ jenis: 'aktiviti' }).catch(() => []);
+  const stat = [[kursus.length, 'Siri Kuliah', '/lms/'], [bilKuliah, 'Kuliah Video', '/lms/'], ...(peserta > 0 ? [[peserta.toLocaleString('en-US'), 'Peserta Berdaftar', '/lms/#/masuk']] : [['Free', 'Daftar Percuma', '/lms/#/masuk']])];
+  const seksyen = (gh, tajuk, sorot, kad, pautan, label) => (kad.length ? `<section class="bahagian">${hantu(gh)}<div class="bekas"><h2 class="tajuk-s">${tajuk} <mark>${sorot}</mark></h2>
     <div class="grid-3">${kad.join('')}</div><p class="lihat-semua"><a class="btn-s garis" href="${pautan}">${label}</a></p></div></section>` : '');
 
-  const badan = `<section class="hero-s"><div class="bekas"><div>
-      <h1>${tajukSorot(laman.hero_tajuk)}</h1><p class="pengenalan">${h(laman.hero_teks)}</p>
-      <div class="statistik">${stat.map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('')}</div>
-      <div class="aksi"><a class="btn-s" href="/lms/#/masuk">Mula Belajar</a><a class="btn-s garis" href="/lms/">Lihat Kuliah</a></div></div>
-      <div class="hero-gambar">${laman.hero_gambar ? `<img src="${h(laman.hero_gambar)}" alt="${h(laman.nama)}" fetchpriority="high">` : `<span>${h(laman.nama)}</span>`}</div></div></section>
-    <div class="bekas"><h2 class="tajuk-s">Bagaimana ingin belajar <mark>bersama kami</mark></h2>
+  const badan = `${heroHtml(slaidHero(laman, aktiviti))}
+    <div class="bekas hk-kad">${stat.map(([n, l, href]) => `<a class="kad-stat-s" href="${href}"><b>${n}</b><span>${l}</span></a>`).join('')}</div>
+    <section class="bahagian">${hantu('BELAJAR')}<div class="bekas"><h2 class="tajuk-s">Bagaimana ingin belajar <mark>bersama kami</mark></h2>
       <div class="lencana-baris">
         <a class="lencana" href="/lms/">Belajar <em>sendiri</em><br>dengan kuliah<br>video<span>${h(laman.nama)} LMS</span><u>Klik sini</u></a>
         <a class="lencana" href="/artikel">Baca <em>artikel</em><br>dan panduan<br>ilmu<span>Artikel</span><u>Klik sini</u></a>
-        <a class="lencana" href="/aktiviti">Ikuti <em>aktiviti</em><br>dan program<br>terkini<span>Aktiviti</span><u>Klik sini</u></a></div></div>
-    ${seksyen('Kuliah', 'Terbaharu', baharu.map(kadKursus), '/lms/', 'Semua kuliah')}
-    ${seksyen('Aktiviti', 'Terkini', aktiviti.map((a, i) => kadArtikel('aktiviti', a, i)), '/aktiviti', 'Semua aktiviti')}
-    ${seksyen('Artikel', 'Terbaru', artikel.map((a, i) => kadArtikel('artikel', a, i)), '/artikel', 'Semua artikel')}`;
+        <a class="lencana" href="/aktiviti">Ikuti <em>aktiviti</em><br>dan program<br>terkini<span>Aktiviti</span><u>Klik sini</u></a></div></div></section>
+    ${seksyen('KULIAH', 'Kuliah', 'Terbaharu', baharu.map((c, i) => kadKursus(c, i, c.guru_emel && guru.get(c.guru_emel))), '/lms/', 'Semua kuliah')}
+    ${seksyen('AKTIVITI', 'Aktiviti', 'Terkini', aktiviti.slice(0, 3).map((a, i) => kadArtikel('aktiviti', a, i)), '/aktiviti', 'Semua aktiviti')}
+    ${seksyen('ARTIKEL', 'Artikel', 'Terbaru', artikel.map((a, i) => kadArtikel('artikel', a, i)), '/artikel', 'Semua artikel')}`;
 
+  const gambarUtama = gambarHero(laman)[0] || null;
   return keluarHtml(halamanPenuh({ laman, tapak, tajuk: `${laman.nama}${laman.tagline ? ' · ' + laman.tagline : ''}`, deskripsi: laman.hero_teks, kanonik: tapak + '/', noindex: !boleh, aktif: 'home', badan, mentah: true,
-    gambar: laman.hero_gambar && laman.hero_gambar.startsWith('/') ? laman.hero_gambar : null,
+    gambar: gambarUtama && gambarUtama.startsWith('/') ? gambarUtama : null,
     jsonld: { '@context': 'https://schema.org', '@type': 'Organization', name: laman.nama, url: tapak + '/', ...(laman.logo ? { logo: tapak + '/api/logo' } : {}) } }), 200, { 'cache-control': 'public, max-age=300' });
 }
 
@@ -167,7 +205,7 @@ export async function halamanSitus(req, env, url, repo, now) {
 
   const laman = await muatLaman(repo);
   const ctx = { req, env, repo, laman, tapak, boleh, now };
-  if (p === '/') return halamanHome({ ...ctx });
+  if (p === '/') return halamanHome(ctx);
   if (p === '/tentang-kami') return halamanTentang(ctx);
   if (p === '/artikel') return halamanSenarai('artikel', ctx);
   if (p === '/aktiviti') return halamanSenarai('aktiviti', ctx);

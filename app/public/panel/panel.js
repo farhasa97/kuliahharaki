@@ -99,6 +99,7 @@ const RALAT = {
   'golongan-tidak-sah': 'Pilih golongan.',
   'nombor-tidak-sah': 'Nombor telefon tidak sah. Guna 9 hingga 15 digit, contoh 0134874206.',
   'pautan-tidak-sah': 'Pautan mesti bermula dengan https://',
+  'terlalu-banyak-gambar': 'Maksimum 6 gambar carousel.',
   'jenis-tidak-sah': 'Jenis kandungan tidak sah.',
   'hari-sesi-tidak-sah': 'Tempoh log masuk mesti 1 hingga 365 hari.',
   'tidak-boleh-sekat': 'Tidak boleh menyekat akaun sendiri atau admin utama.',
@@ -638,7 +639,8 @@ const MEDAN_TETAPAN = [
   ['tagline', 'Tagline di bawah nama', 'input', 'Kosongkan untuk guna teks lalai.'],
   ['hero_tajuk', 'Tajuk utama (laman Home)', 'input', 'Letak kata yang mahu diserlahkan dalam tanda bintang, contoh: Menuntut ilmu *tanpa terikat* masa dan tempat.'],
   ['hero_teks', 'Teks pengenalan (laman Home)', 'textarea', ''],
-  ['hero_gambar', 'Gambar utama Home', 'gambar', 'Gambar di sebelah kanan tajuk Home. Muat naik di sini; nisbah 4:3 paling sesuai. Kosongkan untuk papar nama laman sahaja.'],
+  ['hero_gambar', 'Gambar carousel Home', 'gambar-banyak', 'Gambar penuh lebar di atas Home, bertukar sendiri setiap beberapa saat (maksimum 6). Muat naik di sini; gambar mendatar (16:9) paling sesuai. Satu alamat gambar setiap baris; padam baris untuk membuang.'],
+  ['hero_aktiviti', 'Aktiviti dalam carousel Home', 'pilih', 'Papar: aktiviti terbaharu yang ada gambar turut menjadi slaid carousel, dengan pautan ke aktiviti itu.'],
   ['footer_teks', 'Teks footer', 'textarea', ''],
   ['alamat', 'Alamat', 'input', 'Dipaparkan di footer jika diisi.'],
   ['emel_hubungan', 'Emel hubungan', 'input', 'Dipaparkan di footer jika diisi.'],
@@ -667,6 +669,10 @@ async function borangTetapan() {
         <label for="${k}">${label}</label>
         ${jenis === 'pilih'
           ? `<select id="${k}" name="${k}"><option value="ya" ${t.nilai[k] !== 'tidak' ? 'selected' : ''}>Papar</option><option value="tidak" ${t.nilai[k] === 'tidak' ? 'selected' : ''}>Sembunyi</option></select>`
+          : jenis === 'gambar-banyak'
+          ? `<textarea id="${k}" name="${k}" rows="4" maxlength="1300" placeholder="Belum ada gambar">${h(t.nilai[k] === t.lalai[k] ? '' : t.nilai[k])}</textarea>
+             <div class="pratonton-hero" id="pratonton-${k}">${(t.nilai[k] || '').split('\n').filter(Boolean).map((u) => `<img src="${h(u)}" alt="">`).join('')}</div>
+             <div class="baris" style="margin-top:8px"><input type="file" accept="image/png,image/jpeg,image/webp" multiple data-gambar-hero="${k}"></div>`
           : jenis === 'gambar'
           ? `<input type="text" id="${k}" name="${k}" maxlength="200" value="${h(t.nilai[k] === t.lalai[k] ? '' : t.nilai[k])}" placeholder="kosong = tiada gambar">
              <div class="baris" style="margin-top:8px"><input type="file" accept="image/png,image/jpeg,image/webp" data-gambar-hero="${k}"></div>`
@@ -1071,6 +1077,19 @@ document.addEventListener('change', async (e) => {
   if (!fail || !e.target.files.length) return;
   const b = e.target.closest('form'), ralat = b.querySelector('.ralat');
   ralat.hidden = true;
-  try { b.querySelector(`#${fail.dataset.gambarHero}`).value = await muatGambar(e.target.files[0]); }
-  catch (err) { ralat.textContent = err.message; ralat.hidden = false; }
+  const medan = b.querySelector(`#${fail.dataset.gambarHero}`);
+  try {
+    for (const f of [...e.target.files]) {
+      const url = await muatGambar(f);
+      medan.value = medan.tagName === 'TEXTAREA' ? [...medan.value.split('\n').map((x) => x.trim()).filter(Boolean), url].slice(-6).join('\n') : url;
+    }
+    paparPratontonHero(medan);
+  } catch (err) { ralat.textContent = err.message; ralat.hidden = false; }
+  e.target.value = '';
 });
+
+function paparPratontonHero(medan) {
+  const kotak = document.getElementById('pratonton-' + medan.id);
+  if (kotak) kotak.innerHTML = medan.value.split('\n').map((x) => x.trim()).filter(Boolean).map((u) => `<img src="${h(u)}" alt="">`).join('');
+}
+document.addEventListener('input', (e) => { if (e.target.id === 'hero_gambar') paparPratontonHero(e.target); });

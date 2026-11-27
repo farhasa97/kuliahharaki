@@ -5,7 +5,7 @@ import { json } from './lib/http.js';
 import { bacaKuki, hashToken } from './lib/sesi.js';
 import { hariIni, status } from './lib/langganan.js';
 import { tangguhHari } from './lib/konfig.js';
-import { keputusanSubject, subjectRingkas, subjectPenuh } from './lib/pelajar.js';
+import { keputusanSubject, subjectRingkas, subjectPenuh, thumbAwam, urlThumb } from './lib/pelajar.js';
 import { kepalaKandungan } from './lib/nota.js';
 import { golonganEfektif, keterlihatan, normalKod, kodBolehGuna, tamatSelepasTebus, LABEL } from './lib/golongan.js';
 import { perananPenuh } from './lib/peranan.js';
@@ -44,8 +44,10 @@ export async function pelajarApi(req, env, url, repo, now) {
   if (bahagian[0] === 'course' && bahagian.length === 1 && req.method === 'GET') {
     const selesai = logMasuk ? new Map((await repo.kiraanSelesai(k.pengguna.id)).map((r) => [r.course_id, r.bil])) : null;
     const guru = await petaGuru(repo);
-    const senarai = (await repo.senaraiCourse()).filter((c) => c.bil_subject_terbit > 0 && keterlihatan(c.golongan, k.golongan) !== 'sembunyi')
-      .map((c) => ({ ...courseAwam(c, guru), terkunci_golongan: keterlihatan(c.golongan, k.golongan) === 'berkunci', bil_subject: c.bil_subject_terbit, bil_pelajar: c.bil_pelajar ?? 0, selesai: selesai ? (selesai.get(c.id) ?? 0) : null }));
+    const kursus = (await repo.senaraiCourse()).filter((c) => c.bil_subject_terbit > 0 && keterlihatan(c.golongan, k.golongan) !== 'sembunyi');
+    const subjek = await Promise.all(kursus.map((c) => repo.senaraiSubject(c.id)));
+    const senarai = kursus.map((c, i) => ({ ...courseAwam(c, guru), terkunci_golongan: keterlihatan(c.golongan, k.golongan) === 'berkunci', bil_subject: c.bil_subject_terbit,
+      bil_pelajar: c.bil_pelajar ?? 0, thumb: urlThumb(thumbAwam(c, subjek[i], k.hari)), selesai: selesai ? (selesai.get(c.id) ?? 0) : null }));
     return json(senarai);
   }
 

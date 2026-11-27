@@ -121,3 +121,25 @@ test('sitemap dan robots: laman utama, LMS, artikel dan aktiviti', async () => {
   for (const u of ['https://kuliahharaki.com/</loc>', 'https://kuliahharaki.com/lms/</loc>', 'https://kuliahharaki.com/artikel</loc>', 'https://kuliahharaki.com/aktiviti</loc>']) assert.ok(peta.includes(u), u);
   assert.ok((await minta(repo)('GET', '/robots.txt')).teks.includes('Sitemap: https://kuliahharaki.com/sitemap.xml'));
 });
+
+test('carousel Home: setiap gambar tetapan jadi slaid, aktiviti bergambar ditambah dengan pautan; boleh dimatikan', async () => {
+  const repo = repoPalsu();
+  const A = minta(repo, await login(repo, 'utama@gmail.com'));
+  const g = (c) => `/media/${c.repeat(20)}.webp`;
+  assert.equal((await A('PUT', '/api/admin/tetapan', { hero_gambar: `${g('a')}\n${g('b')}` })).status, 200);
+  await A('POST', '/api/admin/artikel', { jenis: 'aktiviti', tajuk: 'Daurah <Ramadan>', ringkasan: 'Program', isi: 'x', gambar: g('c'), status: 'terbit' });
+  await A('POST', '/api/admin/artikel', { jenis: 'aktiviti', tajuk: 'Tanpa gambar', ringkasan: 'Program', isi: 'x', status: 'terbit' });
+  let html = (await minta(repo)('GET', '/')).teks;
+  assert.equal((html.match(/class="hk-slaid/g) || []).length, 3, '2 gambar Home + 1 aktiviti bergambar');
+  assert.ok(html.includes('data-karusel') && html.includes('aria-label="Slaid 3"'));
+  assert.ok(html.includes(`src="${g('c')}"`) && html.includes('href="/aktiviti/daurah-ramadan"') && html.includes('Daurah &lt;Ramadan&gt;'));
+  assert.equal((html.match(/<h1/g) || []).length, 1, 'hanya slaid pertama ialah H1');
+  await A('PUT', '/api/admin/tetapan', { hero_aktiviti: 'tidak' });
+  html = (await minta(repo)('GET', '/')).teks;
+  assert.equal((html.match(/class="hk-slaid/g) || []).length, 2);
+  await A('PUT', '/api/admin/tetapan', { hero_gambar: '' });
+  html = (await minta(repo)('GET', '/')).teks;
+  assert.equal((html.match(/class="hk-slaid/g) || []).length, 1, 'tanpa gambar: satu slaid gelap');
+  assert.ok(!html.includes('data-karusel') && html.includes('hk-kosong'));
+  assert.equal((await A('PUT', '/api/admin/tetapan', { hero_gambar: Array(7).fill(g('a')).join('\n') })).j.ralat, 'terlalu-banyak-gambar');
+});

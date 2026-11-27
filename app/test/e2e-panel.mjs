@@ -191,7 +191,7 @@ try {
     await v.route('**/*', (r) => (r.request().url().startsWith(B) ? r.continue() : r.abort()));
     const pv = await v.newPage();
     await pv.goto(B + '/');
-    await pv.locator('.hero-s h1', { hasText: 'Ilmu untuk semua' }).waitFor();
+    await pv.locator('.hk-tajuk', { hasText: 'Ilmu untuk semua' }).waitFor();
     assert.equal(await pv.locator('.kepala .logo > span:last-child').textContent(), 'Madrasah <b>Maya</b>'); // teks, bukan HTML
     assert.equal(await pv.locator('.kepala .logo b').count(), 0);
     assert.match(await pv.title(), /Madrasah/);

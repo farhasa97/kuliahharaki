@@ -231,6 +231,13 @@ Susunan baharu:
 
 Cara memasang (bila awak setuju): jalankan SQL di atas, kemudian gabungkan branch `claude/vibrant-goodall-ia2d19` ke `main`. Cloudflare deploy sendiri.
 
+### A1n. Carousel hero, thumbnail kuliah, tema kuning-hitam-putih dan gerakan (28/11/2026)
+Tiada SQL baharu.
+- **Carousel Home**: Panel, Tetapan laman, **Gambar carousel Home**: muat naik sehingga 6 gambar (boleh pilih beberapa fail sekali gus). Gambar mendatar 16:9 paling sesuai. Setiap gambar membawa tajuk dan teks Home. **Aktiviti dalam carousel Home** (lalai Papar): aktiviti terbaharu yang ada gambar menjadi slaid tambahan dengan butang ke aktiviti itu. Slaid bertukar setiap 6.5 saat, berhenti bila tetikus di atasnya, boleh dileret di telefon.
+- **Thumbnail kad kuliah**: diambil daripada gambar YouTube kuliah yang boleh ditonton umum (siri percuma, atau kuliah pratonton dalam siri Advance). Siri Advance tanpa kuliah pratonton kekal kad gelap bertajuk, supaya video berbayar tidak terdedah.
+- **Warna**: laman, LMS dan panel kini kuning, hitam dan putih sahaja (tiada hijau). Label Free kuning, Advance hitam.
+- **Gerakan**: garis menegak halus dengan titisan kuning di latar putih, tulisan besar bergaris yang bergerak mendatar semasa skrol, kad masuk dari kiri dan kanan, sapuan kuning bila hover. Dimatikan sendiri jika peranti memilih "kurangkan gerakan".
+
 ### A2. Worker dari GitHub
 Workers & Pages, Create, import repository `farhasa97/kuliahharaki`:
 - Project name: `kuliahharaki` (mesti sama dengan `name` dalam `app/wrangler.toml`)

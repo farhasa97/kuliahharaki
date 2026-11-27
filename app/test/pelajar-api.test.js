@@ -41,11 +41,23 @@ const minta = (repo, kuki) => async (kaedah, laluan, header = {}) => {
 };
 const tiadaVideo = (teks, ...ids) => ids.forEach((v) => assert.ok(!teks.includes(v), 'video_id bocor: ' + v));
 
-test('senarai course: hanya course terbit yang ada subject terbit; tiada video_id', async () => {
+test('senarai course: hanya course terbit yang ada subject terbit; thumbnail hanya daripada kuliah awam', async () => {
   const { repo } = await sedia();
   const r = await minta(repo)('GET', '/api/course');
   assert.deepEqual(r.badan.map((c) => [c.slug, c.akses, c.bil_subject, c.selesai]), [['asas', 'percuma', 2, null], ['fiqh', 'ahli', 2, null]]);
-  tiadaVideo(r.teks, ...Object.values(V));
+  // course percuma: kuliah pertama; course berbayar: kuliah pratonton sahaja (kedua-duanya sudah boleh ditonton pelawat)
+  assert.deepEqual(r.badan.map((c) => c.thumb), [`https://i.ytimg.com/vi/${V.a1}/hqdefault.jpg`, `https://i.ytimg.com/vi/${V.b1}/hqdefault.jpg`]);
+  assert.equal(r.badan.some((c) => 'video_id' in c), false);
+  tiadaVideo(r.teks, V.a2, V.b2, V.b3, V.c1); // kuliah berbayar, draf dan course draf tidak bocor
+});
+
+test('thumbnail: course berbayar tanpa pratonton tiada thumbnail', async () => {
+  const { repo } = await sedia();
+  const c = await repo.ciptaCourse({ tajuk: 'Tertutup', slug: 'tertutup', akses: 'ahli', status: 'terbit' }, 't');
+  await repo.ciptaSubject(c.id, { tajuk: 'T1', video_id: 'zzzzzzzzzzz', status: 'terbit' }, 't');
+  const r = await minta(repo)('GET', '/api/course');
+  assert.equal(r.badan.find((x) => x.slug === 'tertutup').thumb, null);
+  tiadaVideo(r.teks, 'zzzzzzzzzzz');
 });
 
 test('halaman course: senarai subject TIDAK pernah mengandungi video_id, walaupun pelanggan', async () => {
