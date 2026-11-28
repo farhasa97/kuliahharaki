@@ -3,7 +3,6 @@
 // Pilihan warna tema. Nilai CSS penuh dalam public/gaya.css (:root[data-warna=...]); `brand` untuk theme-color dan sijil.
 export const WARNA = {
   kuning: { nama: 'Kuning (lalai)', brand: '#F0C60E' },
-  hijau: { nama: 'Hijau zamrud', brand: '#0B6B4F' },
   biru: { nama: 'Biru laut', brand: '#1D4ED8' },
   ungu: { nama: 'Ungu', brand: '#6D28D9' },
   marun: { nama: 'Marun', brand: '#8B1E3F' },

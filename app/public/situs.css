@@ -21,7 +21,6 @@
   --ease:cubic-bezier(.2,.7,.1,1);
 }
 /* pratetap warna lain: hanya empat nilai ini berubah */
-:root[data-warna=hijau]{--su:#0B6B4F;--su2:#0C6B4C;--su3:#08543B;--sm:#CFE6DC;--sg:#10201B;--st:#fff;--accent:#0C6B4C;--accent-strong:#08543B;--accent-soft:#E3F1EA;--brand:#0B6B4F}
 :root[data-warna=biru]{--su:#1D4ED8;--su2:#1E4FD0;--su3:#173EA6;--sm:#D7E2FB;--sg:#0F1A2E;--st:#fff;--accent:#1E4FD0;--accent-strong:#173EA6;--accent-soft:#E6EDFC;--brand:#1D4ED8}
 :root[data-warna=ungu]{--su:#6D28D9;--su2:#6B2BCB;--su3:#5420A3;--sm:#E5D8F8;--sg:#1A1328;--st:#fff;--accent:#6B2BCB;--accent-strong:#5420A3;--accent-soft:#F0E9FC;--brand:#6D28D9}
 :root[data-warna=marun]{--su:#8B1E3F;--su2:#8E2142;--su3:#6E1832;--sm:#F1D5DD;--sg:#22141A;--st:#fff;--accent:#8E2142;--accent-strong:#6E1832;--accent-soft:#F8E8ED;--brand:#8B1E3F}

@@ -143,3 +143,12 @@ test('carousel Home: setiap gambar tetapan jadi slaid, aktiviti bergambar ditamb
   assert.ok(!html.includes('data-karusel') && html.includes('hk-kosong'));
   assert.equal((await A('PUT', '/api/admin/tetapan', { hero_gambar: Array(7).fill(g('a')).join('\n') })).j.ralat, 'terlalu-banyak-gambar');
 });
+
+test('warna hijau lama yang tersimpan tidak lagi digunakan: laman jatuh ke kuning', async () => {
+  const repo = repoPalsu();
+  await repo.simpanTetapan({ warna: 'hijau' }); // nilai lama dalam pangkalan data
+  const html = (await minta(repo)('GET', '/')).teks;
+  assert.ok(!html.includes('data-warna') && html.includes('name="theme-color" content="#F0C60E"'));
+  const A = minta(repo, await login(repo, 'utama@gmail.com'));
+  assert.equal((await A('PUT', '/api/admin/tetapan', { warna: 'hijau' })).status, 400, 'hijau bukan pilihan lagi');
+});

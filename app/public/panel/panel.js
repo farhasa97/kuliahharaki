@@ -677,7 +677,7 @@ async function borangTetapan() {
           ? `<input type="text" id="${k}" name="${k}" maxlength="200" value="${h(t.nilai[k] === t.lalai[k] ? '' : t.nilai[k])}" placeholder="kosong = tiada gambar">
              <div class="baris" style="margin-top:8px"><input type="file" accept="image/png,image/jpeg,image/webp" data-gambar-hero="${k}"></div>`
           : jenis === 'warna'
-          ? `<div class="pilih-warna" role="radiogroup" aria-label="Warna tema">${Object.entries(BRAND_WARNA).map(([w, kod]) => `<label><input type="radio" name="warna" value="${w}" ${(t.nilai.warna || 'kuning') === w ? 'checked' : ''}><i style="background:${kod}"></i>${{ kuning: 'Kuning (lalai)', hijau: 'Hijau zamrud', biru: 'Biru laut', ungu: 'Ungu', marun: 'Marun', arang: 'Arang' }[w]}</label>`).join('')}</div>`
+          ? `<div class="pilih-warna" role="radiogroup" aria-label="Warna tema">${Object.entries(BRAND_WARNA).map(([w, kod]) => `<label><input type="radio" name="warna" value="${w}" ${(t.nilai.warna || 'kuning') === w ? 'checked' : ''}><i style="background:${kod}"></i>${{ kuning: 'Kuning (lalai)', biru: 'Biru laut', ungu: 'Ungu', marun: 'Marun', arang: 'Arang' }[w]}</label>`).join('')}</div>`
           : jenis === 'nombor'
           ? `<input type="number" id="${k}" name="${k}" min="1" max="365" placeholder="${h(t.lalai[k])}" value="${t.nilai[k] === t.lalai[k] ? '' : h(t.nilai[k])}">`
           : jenis === 'textarea'
@@ -1031,7 +1031,7 @@ async function logMasukGoogle(res) {
 
 let dengarLaluan = false;
 
-const BRAND_WARNA = { kuning: '#F0C60E', hijau: '#0B6B4F', biru: '#1D4ED8', ungu: '#6D28D9', marun: '#8B1E3F', arang: '#1F2937' };
+const BRAND_WARNA = { kuning: '#F0C60E', biru: '#1D4ED8', ungu: '#6D28D9', marun: '#8B1E3F', arang: '#1F2937' };
 function pasangWarna(w) {
   const warna = BRAND_WARNA[w] ? w : 'kuning';
   if (warna === 'kuning') document.documentElement.removeAttribute('data-warna'); else document.documentElement.setAttribute('data-warna', warna);
