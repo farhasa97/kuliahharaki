@@ -192,3 +192,11 @@ test('artikel: meta description berasingan, gambar utama dalam halaman, og:image
   const html2 = await (await minta(repo, null)('GET', `/artikel/${a.slug}`)).text();
   assert.ok(html2.includes('<meta name="description" content="Ringkasan kad.">') && !html2.includes("class=\"kulit\""));
 });
+
+test('baris baharu dalam satu perenggan dikekalkan (nama dan jawatan di baris berasingan)', () => {
+  const o = paparMarkdown('Ibrahim Bin Ani\nKetua Pemuda\nDewan Pemuda PAS Pulau Pinang\n\nSekian.');
+  assert.equal(o, '<p>Ibrahim Bin Ani<br>\nKetua Pemuda<br>\nDewan Pemuda PAS Pulau Pinang</p>\n<p>Sekian.</p>');
+  assert.equal(paparMarkdown('**Ahmad**\nKetua'), '<p><strong>Ahmad</strong><br>\nKetua</p>');
+  assert.equal(paparMarkdown('> a\n> b'), '<blockquote><p>a<br>\nb</p></blockquote>');
+  assert.ok(!paparMarkdown('a\n<b>').includes('<b>')); // HTML dalam baris tetap dilepaskan
+});

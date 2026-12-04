@@ -545,7 +545,7 @@ async function borangArtikel(id, jenisBaru = 'artikel') {
           <code>- senarai</code> · <code>1. senarai bernombor</code> · <code>&gt; petikan</code> · <code>---</code> garis<br>
           <code>[teks pautan](https://contoh.com)</code> atau <code>[kuliah](/#/course/slug)</code><br>
           Gambar: tekan <b>Masukkan gambar</b> di atas kotak isi (dimuat naik dan disisip di kedudukan kursor). Tukar teks dalam <code>![...]</code> kepada penerangan gambar.<br>
-          Tinggalkan satu baris kosong antara perenggan. Jangan taip tajuk artikel sekali lagi dalam isi; tajuk di atas sudah menjadi H1.
+          Tekan Enter sekali untuk baris baharu (susunan baris dikekalkan), dua kali untuk perenggan baharu. Jangan taip tajuk artikel sekali lagi dalam isi; tajuk di atas sudah menjadi H1.
         </div></details>
       <label>Status</label>
       <div class="pilihan">

@@ -95,9 +95,9 @@ export function paparMarkdown(isi) {
   const baris = String(isi ?? '').replace(/\r\n?/g, '\n').split('\n');
   const keluar = [];
   let para = [], senarai = null, petikan = [];
-  const tutupPara = () => { if (para.length) { keluar.push(`<p>${sebaris(para.join(' '))}</p>`); para = []; } };
+  const tutupPara = () => { if (para.length) { keluar.push(`<p>${para.map(sebaris).join('<br>\n')}</p>`); para = []; } };
   const tutupSenarai = () => { if (senarai) { keluar.push(`<${senarai.jenis}>${senarai.item.map((i) => `<li>${sebaris(i)}</li>`).join('')}</${senarai.jenis}>`); senarai = null; } };
-  const tutupPetikan = () => { if (petikan.length) { keluar.push(`<blockquote><p>${sebaris(petikan.join(' '))}</p></blockquote>`); petikan = []; } };
+  const tutupPetikan = () => { if (petikan.length) { keluar.push(`<blockquote><p>${petikan.map(sebaris).join('<br>\n')}</p></blockquote>`); petikan = []; } };
   const tutupSemua = () => { tutupPara(); tutupSenarai(); tutupPetikan(); };
   for (const b of baris) {
     const t = b.trim();
