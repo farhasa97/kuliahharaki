@@ -535,7 +535,8 @@ async function borangArtikel(id, jenisBaru = 'artikel') {
       <label for="gambar_alt">Teks alt gambar utama (penerangan gambar untuk Google)</label>
       <input type="text" id="gambar_alt" name="gambar_alt" maxlength="150" value="${h(a.gambar_alt)}" placeholder="contoh: Pelajar menadah kitab di masjid">
       <div class="baris antara" style="margin-top:16px"><label for="isi" style="margin:0">Isi ${halaman ? 'halaman' : J.nama}</label>
-        <label class="butang kedua" style="margin:0;font-weight:600">Masukkan gambar<input type="file" accept="image/png,image/jpeg,image/webp" data-gambar-isi hidden></label></div>
+        <span class="baris" style="gap:8px"><button type="button" class="butang kedua" data-tebal title="Tebal (Ctrl+B): pilih teks dahulu" aria-label="Tebal" style="margin:0;font-weight:900;min-width:44px">B</button>
+        <label class="butang kedua" style="margin:0;font-weight:600">Masukkan gambar<input type="file" accept="image/png,image/jpeg,image/webp" data-gambar-isi hidden></label></span></div>
       <textarea id="isi" name="isi" style="min-height:420px;font-family:inherit;line-height:1.6">${h(a.isi)}</textarea>
       <div class="bantuan" id="kira-isi"></div>
       <details style="margin-top:10px"><summary class="kecil" style="cursor:pointer">Panduan format</summary>
@@ -627,6 +628,32 @@ document.addEventListener('change', async (e) => {
     }
   } catch (err) { if (err.status === 401) return mula(); tunjukRalatBorang(b, err); }
   finally { e.target.disabled = false; e.target.value = ''; }
+});
+
+// Butang B: bungkus teks yang dipilih dengan **...** (setiap baris sendiri, kerana tebal tidak melangkaui baris). Tekan lagi untuk buang.
+function tebalkanPilihan(t) {
+  const m = t.selectionStart, n = t.selectionEnd, v = t.value;
+  if (m === n) { // tiada pilihan: letak **** dan kursor di tengah
+    t.value = v.slice(0, m) + '****' + v.slice(n); t.selectionStart = t.selectionEnd = m + 2; return;
+  }
+  const bahagian = v.slice(m, n).split('\n');
+  const sudah = bahagian.every((x) => !x.trim() || /^\s*\*\*.+\*\*\s*$/.test(x));
+  const baru = bahagian.map((x) => {
+    if (!x.trim()) return x;
+    const [, kiri, teks, kanan] = x.match(/^(\s*)(.*?)(\s*)$/);
+    return sudah ? kiri + teks.slice(2, -2) + kanan : `${kiri}**${teks}**${kanan}`;
+  }).join('\n');
+  t.value = v.slice(0, m) + baru + v.slice(n);
+  t.selectionStart = m; t.selectionEnd = m + baru.length;
+}
+document.addEventListener('click', (e) => {
+  const bt = e.target.closest('[data-tebal]'); if (!bt) return;
+  const t = bt.closest('form')?.querySelector('#isi'); if (!t) return;
+  t.focus(); tebalkanPilihan(t); t.dispatchEvent(new Event('input', { bubbles: true }));
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target.id !== 'isi' || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'b') return;
+  e.preventDefault(); tebalkanPilihan(e.target); e.target.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
 document.addEventListener('input', (e) => { if (['isi', 'ringkasan', 'meta_description'].includes(e.target.id)) kemaskiniKiraArtikel(); });
