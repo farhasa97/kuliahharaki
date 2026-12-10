@@ -65,8 +65,8 @@ const RALAT = {
   'tajuk-tidak-sah': 'Tajuk wajib diisi, maksimum 120 aksara.',
   'huraian-tidak-sah': 'Huraian maksimum 2000 aksara.',
   'urutan-tidak-sah': 'Urutan mesti nombor bulat 0 hingga 9999.',
-  'video-tidak-sah': 'Pautan YouTube tidak dikenali. Tampal pautan video YouTube (contoh https://youtu.be/...).',
-  'video-diperlukan': 'Subject yang diterbitkan mesti ada video YouTube. Tampal pautan, atau simpan sebagai draf.',
+  'video-tidak-sah': 'Pautan video tidak dikenali. Tampal pautan YouTube (https://youtu.be/...) atau pautan fail Google Drive (https://drive.google.com/file/d/.../view). Folder Drive tidak boleh.',
+  'video-diperlukan': 'Subject yang diterbitkan mesti ada video (YouTube atau Google Drive). Tampal pautan, atau simpan sebagai draf.',
   'ada-subject': 'Course ini masih ada subject. Padam semua subject dahulu.',
   'tidak-dibenarkan': 'Akaun ini bukan admin.',
   'belum-log-masuk': 'Sesi tamat. Sila log masuk semula.',
@@ -136,7 +136,8 @@ const lencanaAkses = (a) => (a === 'percuma' ? '<span class="lencana">Percuma</s
 const LABEL_GOLONGAN = { awam: 'Semua (orang awam)', pelajar: 'Pelajar dan ahli organisasi', ahli: 'Ahli organisasi sahaja' };
 const lencanaGolongan = (g) => (g && g !== 'awam' ? `<span class="lencana pratonton">${g === 'ahli' ? 'Ahli organisasi' : 'Pelajar'}</span>` : '');
 const lencanaStatus = (s) => (s === 'terbit' ? '<span class="lencana">Terbit</span>' : s === 'menunggu' ? '<span class="lencana pratonton">Menunggu kelulusan</span>' : '<span class="lencana draf">Draf</span>');
-const gambarVideo = (id) => (id
+const pautanVideo = (id) => (!id ? '' : String(id).startsWith('gd:') ? `https://drive.google.com/file/d/${id.slice(3)}/view` : `https://youtu.be/${id}`);
+const gambarVideo = (id) => (String(id || '').startsWith('gd:') ? '<div class="tiada-video">Google Drive</div>' : id
   ? `<img src="https://i.ytimg.com/vi/${h(id)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'tiada-video',textContent:'Video'}))">`
   : '<div class="tiada-video">Tiada video</div>');
 
@@ -266,9 +267,9 @@ async function borangSubject(cid, sid) {
       ${kotakCatatan(s0)}${kotakSemakan(s0)}
       <label for="tajuk">Tajuk</label>
       <input type="text" id="tajuk" name="tajuk" maxlength="120" value="${h(s.tajuk)}" required>
-      <label for="video">Pautan video YouTube</label>
-      <input type="url" id="video" name="video" inputmode="url" placeholder="https://youtu.be/..." value="${s.video_id ? `https://youtu.be/${h(s.video_id)}` : ''}">
-      <div class="bantuan">Tampal pautan dari butang Share di YouTube. Video sebaiknya <b>Unlisted</b>.</div>
+      <label for="video">Pautan video atau audio (YouTube atau Google Drive)</label>
+      <input type="url" id="video" name="video" inputmode="url" placeholder="https://youtu.be/... atau https://drive.google.com/file/d/.../view" value="${h(pautanVideo(s.video_id))}">
+      <div class="bantuan">YouTube: tampal pautan dari butang Share, sebaiknya <b>Unlisted</b>. Google Drive: klik kanan fail, <b>Kongsi</b>, tukar Akses am kepada <b>Sesiapa yang mempunyai pautan</b> (Pelihat), kemudian tampal pautan. Boleh video atau audio (MP3). Drive tidak menanda kuliah selesai secara automatik; pelajar tekan <b>Tandakan selesai</b>.</div>
       ${s.video_id ? `<div class="subject" style="margin-top:8px">${gambarVideo(s.video_id)}<span class="kecil">Video ${s0.semakan && 'video_id' in s0.semakan ? 'dicadangkan' : 'semasa'}</span></div>` : ''}
       <label for="huraian">Huraian</label>
       <textarea id="huraian" name="huraian" maxlength="2000">${h(s.huraian)}</textarea>
@@ -289,7 +290,7 @@ async function borangSubject(cid, sid) {
 
 const NAMA_MEDAN = { tajuk: 'Tajuk', huraian: 'Huraian', akses: 'Akses', video_id: 'Video', pratonton: 'Pratonton', tempoh_saat: 'Tempoh' };
 function nilaiMedan(k, v) {
-  if (k === 'video_id') return v ? `<a href="https://youtu.be/${h(v)}" target="_blank" rel="noopener">youtu.be/${h(v)}</a>` : '(tiada)';
+  if (k === 'video_id') return v ? `<a href="${h(pautanVideo(v))}" target="_blank" rel="noopener">${h(pautanVideo(v).replace(/^https:\/\//, ''))}</a>` : '(tiada)';
   if (k === 'pratonton') return v ? 'Ya' : 'Tidak';
   if (k === 'akses') return v === 'percuma' ? 'Percuma' : 'Berbayar';
   const t = String(v ?? '');
@@ -309,7 +310,7 @@ async function halamanKelulusan() {
     ${bahagian('Course baru', q.course, (c) => `<div class="kad"><b>${h(c.tajuk)}</b> ${lencanaAkses(c.akses)}
       <div class="kecil">Guru: ${h(c.guru_nama || '-')} · <a href="#/course/${c.id}">Lihat course</a></div>${c.huraian ? `<p>${h(c.huraian)}</p>` : ''}${butangKelulusan('course', c.id)}</div>`)}
     ${bahagian('Kuliah baru', q.subject, (s) => `<div class="kad subject">${gambarVideo(s.video_id)}<div class="isi"><b>${h(s.tajuk)}</b>
-      <div class="kecil">${h(s.course_tajuk)} · Guru: ${h(s.guru_nama || '-')} · <a href="#/course/${s.course_id}/subject/${s.id}">Lihat</a>${s.video_id ? ` · <a href="https://youtu.be/${h(s.video_id)}" target="_blank" rel="noopener">Tonton</a>` : ''}</div>
+      <div class="kecil">${h(s.course_tajuk)} · Guru: ${h(s.guru_nama || '-')} · <a href="#/course/${s.course_id}/subject/${s.id}">Lihat</a>${s.video_id ? ` · <a href="${h(pautanVideo(s.video_id))}" target="_blank" rel="noopener">Tonton</a>` : ''}</div>
       ${butangKelulusan('subject', s.id)}</div></div>`)}
     ${bahagian('Perubahan pada kandungan terbit', q.perubahan, (k) => `<div class="kad"><b>${k.jenis === 'course' ? 'Course' : 'Kuliah'}: ${h(k.tajuk)}</b>
       <div class="kecil">Guru: ${h(k.guru_nama || '-')}</div>
@@ -536,6 +537,7 @@ async function borangArtikel(id, jenisBaru = 'artikel') {
       <input type="text" id="gambar_alt" name="gambar_alt" maxlength="150" value="${h(a.gambar_alt)}" placeholder="contoh: Pelajar menadah kitab di masjid">
       <div class="baris antara" style="margin-top:16px"><label for="isi" style="margin:0">Isi ${halaman ? 'halaman' : J.nama}</label>
         <span class="baris" style="gap:8px"><button type="button" class="butang kedua" data-tebal title="Tebal (Ctrl+B): pilih teks dahulu" aria-label="Tebal" style="margin:0;font-weight:900;min-width:44px">B</button>
+        <button type="button" class="butang kedua" data-condong title="Condong (Ctrl+I): pilih teks dahulu" aria-label="Condong" style="margin:0;font-style:italic;font-family:Georgia,serif;font-weight:700;min-width:44px">I</button>
         <label class="butang kedua" style="margin:0;font-weight:600">Masukkan gambar<input type="file" accept="image/png,image/jpeg,image/webp" data-gambar-isi hidden></label></span></div>
       <textarea id="isi" name="isi" style="min-height:420px;font-family:inherit;line-height:1.6">${h(a.isi)}</textarea>
       <div class="bantuan" id="kira-isi"></div>
@@ -630,30 +632,33 @@ document.addEventListener('change', async (e) => {
   finally { e.target.disabled = false; e.target.value = ''; }
 });
 
-// Butang B: bungkus teks yang dipilih dengan **...** (setiap baris sendiri, kerana tebal tidak melangkaui baris). Tekan lagi untuk buang.
-function tebalkanPilihan(t) {
-  const m = t.selectionStart, n = t.selectionEnd, v = t.value;
-  if (m === n) { // tiada pilihan: letak **** dan kursor di tengah
-    t.value = v.slice(0, m) + '****' + v.slice(n); t.selectionStart = t.selectionEnd = m + 2; return;
+// Butang B (tebal, **teks**) dan I (condong, *teks*): bungkus teks yang dipilih, setiap baris sendiri (penanda tidak melangkaui baris). Tekan lagi untuk buang.
+function bungkusPilihan(t, tanda) {
+  const m = t.selectionStart, n = t.selectionEnd, v = t.value, k = tanda.length;
+  if (m === n) { // tiada pilihan: letak penanda berpasangan dan kursor di tengah
+    t.value = v.slice(0, m) + tanda + tanda + v.slice(n); t.selectionStart = t.selectionEnd = m + k; return;
   }
+  const lari = tanda.replace(/\*/g, '\\*');
+  const sudah = new RegExp(`^\\s*${lari}[^*].*[^*]${lari}\\s*$|^\\s*${lari}[^*]${lari}\\s*$`);
   const bahagian = v.slice(m, n).split('\n');
-  const sudah = bahagian.every((x) => !x.trim() || /^\s*\*\*.+\*\*\s*$/.test(x));
+  const semua = bahagian.every((x) => !x.trim() || sudah.test(x));
   const baru = bahagian.map((x) => {
     if (!x.trim()) return x;
     const [, kiri, teks, kanan] = x.match(/^(\s*)(.*?)(\s*)$/);
-    return sudah ? kiri + teks.slice(2, -2) + kanan : `${kiri}**${teks}**${kanan}`;
+    return semua ? kiri + teks.slice(k, -k) + kanan : `${kiri}${tanda}${teks}${tanda}${kanan}`;
   }).join('\n');
   t.value = v.slice(0, m) + baru + v.slice(n);
   t.selectionStart = m; t.selectionEnd = m + baru.length;
 }
 document.addEventListener('click', (e) => {
-  const bt = e.target.closest('[data-tebal]'); if (!bt) return;
+  const bt = e.target.closest('[data-tebal],[data-condong]'); if (!bt) return;
   const t = bt.closest('form')?.querySelector('#isi'); if (!t) return;
-  t.focus(); tebalkanPilihan(t); t.dispatchEvent(new Event('input', { bubbles: true }));
+  t.focus(); bungkusPilihan(t, bt.hasAttribute('data-tebal') ? '**' : '*'); t.dispatchEvent(new Event('input', { bubbles: true }));
 });
 document.addEventListener('keydown', (e) => {
-  if (e.target.id !== 'isi' || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'b') return;
-  e.preventDefault(); tebalkanPilihan(e.target); e.target.dispatchEvent(new Event('input', { bubbles: true }));
+  const kunci = e.key.toLowerCase();
+  if (e.target.id !== 'isi' || !(e.ctrlKey || e.metaKey) || (kunci !== 'b' && kunci !== 'i')) return;
+  e.preventDefault(); bungkusPilihan(e.target, kunci === 'b' ? '**' : '*'); e.target.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
 document.addEventListener('input', (e) => { if (['isi', 'ringkasan', 'meta_description'].includes(e.target.id)) kemaskiniKiraArtikel(); });

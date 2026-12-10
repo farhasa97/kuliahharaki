@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ekstrakIdYoutube, buatSlug, sahkanCourse, sahkanSubject } from '../src/lib/kandungan.js';
+import { ekstrakIdYoutube, ekstrakIdDrive, ekstrakVideo, buatSlug, sahkanCourse, sahkanSubject } from '../src/lib/kandungan.js';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -72,4 +72,34 @@ test('sahkanSubject: tempoh, status, kosongkan video, kemas kini separa', () => 
   assert.deepEqual(sahkanSubject({ video: '' }, { separa: true }).nilai, { video_id: null });
   assert.deepEqual(sahkanSubject({ pratonton: false }, { separa: true }).nilai, { pratonton: 0 });
   assert.deepEqual(sahkanSubject({}, { separa: true }).nilai, {});
+});
+
+const FAIL = '1AbCdEfGhIjKlMnOpQrStUvWxYz_0123-45';
+test('ekstrakIdDrive: pautan fail Drive yang sah', () => {
+  for (const x of [
+    `https://drive.google.com/file/d/${FAIL}/view?usp=sharing`,
+    `https://drive.google.com/file/d/${FAIL}/preview`,
+    `https://drive.google.com/file/u/0/d/${FAIL}/view`,
+    `https://drive.google.com/open?id=${FAIL}`,
+    `https://drive.google.com/uc?export=download&id=${FAIL}`,
+    `drive.google.com/file/d/${FAIL}/view`,
+    `gd:${FAIL}`,
+  ]) assert.equal(ekstrakIdDrive(x), FAIL, x);
+});
+
+test('ekstrakIdDrive: folder, hos lain, skema berbahaya dan ID pendek ditolak', () => {
+  for (const x of [
+    `https://drive.google.com/drive/folders/${FAIL}`, `https://drive.google.com.penipu.test/file/d/${FAIL}/view`,
+    `https://docs.google.com/document/d/${FAIL}/edit`, 'https://drive.google.com/file/d/pendek/view',
+    `javascript:alert(1)//drive.google.com/file/d/${FAIL}`, 'gd:pendek', FAIL, '', null,
+  ]) assert.equal(ekstrakIdDrive(x), null, String(x));
+});
+
+test('ekstrakVideo: YouTube kekal ID biasa, Drive jadi gd:ID, selain itu null', () => {
+  assert.equal(ekstrakVideo('https://youtu.be/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+  assert.equal(ekstrakVideo(`https://drive.google.com/file/d/${FAIL}/view`), `gd:${FAIL}`);
+  assert.equal(ekstrakVideo('https://contoh.com/video.mp4'), null);
+  const o = sahkanSubject({ tajuk: 'Audio kuliah', video: `https://drive.google.com/file/d/${FAIL}/view?usp=sharing` });
+  assert.ok(o.ok); assert.equal(o.nilai.video_id, `gd:${FAIL}`);
+  assert.equal(sahkanSubject({ tajuk: 'x', video: 'https://drive.google.com/drive/folders/' + FAIL }).sebab, 'video-tidak-sah');
 });

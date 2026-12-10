@@ -37,7 +37,7 @@ export const subjectPenuh = (s, k, selesai) => ({
 // Thumbnail kad: ID video kuliah pertama yang boleh ditonton PELAWAT (course percuma, atau kuliah pratonton).
 // Hanya kandungan yang sudah awam didedahkan; kuliah berbayar tanpa pratonton tidak mempunyai thumbnail.
 export function thumbAwam(course, subjects, hari) {
-  const s = subjects.find((x) => x.video_id && keputusanSubject({ course, subject: x, langganan: null, hari, logMasuk: false, golongan: 'awam' }).akses);
+  const s = subjects.find((x) => x.video_id && !String(x.video_id).startsWith('gd:') && keputusanSubject({ course, subject: x, langganan: null, hari, logMasuk: false, golongan: 'awam' }).akses);
   return s ? s.video_id : null;
 }
 export const urlThumb = (id) => (id ? `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg` : null);

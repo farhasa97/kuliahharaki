@@ -471,6 +471,14 @@ function muatYoutube() {
 }
 
 async function mainkan(s) {
+  if (String(s.video_id).startsWith('gd:')) { // Google Drive (video atau audio): tiada isyarat tamat, pelajar tekan Tandakan selesai
+    const el = document.getElementById('pemain'); if (!el) return;
+    const f = document.createElement('iframe');
+    f.src = `https://drive.google.com/file/d/${encodeURIComponent(s.video_id.slice(3))}/preview`;
+    f.allow = 'autoplay; fullscreen'; f.allowFullscreen = true; f.title = 'Pemain Google Drive';
+    el.replaceWith(f);
+    return;
+  }
   const YT = await muatYoutube();
   if (!document.getElementById('pemain')) return; // pengguna sudah beralih halaman
   pemain = new YT.Player('pemain', {

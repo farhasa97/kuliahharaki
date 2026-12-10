@@ -24,6 +24,31 @@ export function ekstrakIdYoutube(input) {
   return id && ID_YT.test(id) ? id : null;
 }
 
+// Fail Google Drive: /file/d/ID/..., open?id=ID, uc?id=ID. Folder, Docs dan hos lain ditolak. Pulangkan ID atau null.
+const ID_DRIVE = /^[A-Za-z0-9_-]{20,100}$/;
+export function ekstrakIdDrive(input) {
+  const t = String(input ?? '').trim();
+  if (!t) return null;
+  if (t.startsWith('gd:')) return ID_DRIVE.test(t.slice(3)) ? t.slice(3) : null;
+  let u;
+  try { u = new URL(/^https?:\/\//i.test(t) ? t : 'https://' + t); } catch { return null; }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+  if (u.hostname.toLowerCase() !== 'drive.google.com') return null;
+  let id = null;
+  const m = u.pathname.match(/^\/file\/(?:u\/\d+\/)?d\/([^/?#]+)/);
+  if (m) id = m[1];
+  else if (u.pathname === '/open' || u.pathname === '/uc') id = u.searchParams.get('id');
+  return id && ID_DRIVE.test(id) ? id : null;
+}
+
+// Video kuliah: YouTube (ID 11 aksara) atau fail Drive (disimpan sebagai "gd:ID" dalam video_id). Pulangkan nilai video_id atau null.
+export function ekstrakVideo(input) {
+  const yt = ekstrakIdYoutube(input);
+  if (yt) return yt;
+  const d = ekstrakIdDrive(input);
+  return d ? 'gd:' + d : null;
+}
+
 export function buatSlug(tajuk) {
   const s = String(tajuk ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/g, '');
@@ -78,7 +103,7 @@ export function sahkanSubject(m, { separa = false } = {}) {
   if (g) return g;
   if (ada(m, 'video')) {
     if (m.video == null || m.video === '') n.video_id = null;
-    else { const id = ekstrakIdYoutube(m.video); if (!id) return gagal('video-tidak-sah', 'video'); n.video_id = id; }
+    else { const id = ekstrakVideo(m.video); if (!id) return gagal('video-tidak-sah', 'video'); n.video_id = id; }
   } else if (!separa) n.video_id = null;
   if (ada(m, 'pratonton')) {
     if (typeof m.pratonton !== 'boolean') return gagal('pratonton-tidak-sah', 'pratonton');

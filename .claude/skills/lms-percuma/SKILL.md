@@ -31,7 +31,7 @@ Pengguna ialah pensyarah, guru atau ustaz. Mereka pakar bidang sendiri tetapi is
 
 Peraturan akses: pelawat hanya boleh menonton kuliah yang ditanda "tonton tanpa log masuk"; sesiapa yang log masuk boleh menonton semua. Course boleh dihadkan kepada golongan tertentu dengan **kod kelas**. Tiada bayaran di mana-mana.
 
-Video dihoskan di YouTube sebagai **Unlisted**. Sesiapa yang ada pautan boleh menonton di YouTube terus, jadi jangan janjikan kandungan "terkunci rapat". Ini sesuai untuk kuliah percuma.
+Video dihoskan di YouTube sebagai **Unlisted**, atau sebagai fail **Google Drive** (video atau audio MP3, kongsi "Sesiapa yang mempunyai pautan"). Drive tidak menanda khatam secara automatik; pelajar tekan **Tandakan selesai**. Sesiapa yang ada pautan boleh menonton di YouTube terus, jadi jangan janjikan kandungan "terkunci rapat". Ini sesuai untuk kuliah percuma.
 
 ## Aliran kerja
 

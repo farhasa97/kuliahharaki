@@ -146,3 +146,12 @@ test('konfig memaparkan teks harga', async () => {
   const k = await r.json();
   assert.deepEqual([k.hargaTeks, k.hargaBulanan, k.hargaTahunan], ['RM10 sebulan', '10', '100']);
 });
+
+import { thumbAwam as _thumbAwam, urlThumb as _urlThumb } from '../src/lib/pelajar.js';
+test('thumbnail: kuliah Drive dilangkau, tiada thumbnail jika hanya Drive', () => {
+  const course = { id: 1, akses: 'percuma', status: 'terbit', golongan: 'awam' };
+  const gd = { id: 1, video_id: 'gd:1AbCdEfGhIjKlMnOpQrStUvWxYz_0123-45', status: 'terbit', pratonton: 0 };
+  const yt = { id: 2, video_id: 'dQw4w9WgXcQ', status: 'terbit', pratonton: 0 };
+  assert.equal(_thumbAwam(course, [gd, yt], '2026-12-10'), 'dQw4w9WgXcQ');
+  assert.equal(_urlThumb(_thumbAwam(course, [gd], '2026-12-10')), null);
+});

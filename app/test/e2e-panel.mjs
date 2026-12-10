@@ -87,7 +87,7 @@ try {
     await page.fill('#video', 'https://youtube.com.penipu.test/watch?v=dQw4w9WgXcQ');
     await page.check('input[name=status][value=terbit]');
     await simpan();
-    await page.getByText('Pautan YouTube tidak dikenali').waitFor();
+    await page.getByText('Pautan video tidak dikenali').waitFor();
     assert.ok(await page.locator('#video').evaluate((e) => e.classList.contains('salah')));
     await page.fill('#video', 'https://youtu.be/abcdefghijk?si=kongsi');
     await simpan();
@@ -99,7 +99,7 @@ try {
     await page.fill('#tajuk', 'Bab 2: Lanjutan');
     await page.check('input[name=status][value=terbit]');
     await simpan();
-    await page.getByText('mesti ada video YouTube').waitFor();
+    await page.getByText('mesti ada video').waitFor();
     await page.check('input[name=status][value=draf]');
     await simpan();
     await page.locator('.subject', { hasText: 'Bab 2: Lanjutan' }).waitFor();
@@ -146,6 +146,35 @@ try {
     await page.getByRole('link', { name: 'Sunting course' }).click();
     await page.getByRole('button', { name: 'Padam course' }).click();
     await page.getByText('masih ada subject').waitFor();
+  });
+
+  await langkah('pautan Google Drive (audio): diterima, borang memaparkan pautan semula, pemain Drive dimuat, folder ditolak', async () => {
+    const FAIL = '1AbCdEfGhIjKlMnOpQrStUvWxYz_0123-45';
+    const q = await ctx.newPage(); q.setDefaultTimeout(10_000); // tab berasingan supaya sejarah halaman utama tidak terganggu
+    q.on('dialog', (d) => d.accept());
+    const simpanQ = () => q.getByRole('button', { name: 'Simpan' }).click();
+    await q.goto(`${B}/panel/#/course/1`);
+    await q.getByRole('link', { name: 'Tambah subject' }).click();
+    await q.fill('#tajuk', 'Audio Drive');
+    await q.fill('#video', 'https://drive.google.com/drive/folders/' + FAIL);
+    await q.check('input[name=pratonton]');
+    await q.check('input[name=status][value=terbit]');
+    await simpanQ();
+    await q.getByText('Pautan video tidak dikenali').waitFor();
+    await q.fill('#video', `https://drive.google.com/file/d/${FAIL}/view?usp=sharing`);
+    await simpanQ();
+    await q.locator('.subject', { hasText: 'Audio Drive' }).getByText('Google Drive').waitFor();
+    await q.locator('.subject', { hasText: 'Audio Drive' }).getByRole('link', { name: 'Sunting' }).click();
+    assert.equal(await q.inputValue('#video'), `https://drive.google.com/file/d/${FAIL}/view`);
+    const sid = q.url().match(/subject\/(\d+)/)[1];
+    const v = await ctx.newPage();
+    await v.route('https://drive.google.com/**', (rt) => rt.fulfill({ contentType: 'text/html', body: '<p>drive</p>' }));
+    await v.goto(`${B}/lms/#/subject/${sid}`);
+    await v.locator(`.stage > iframe[src="https://drive.google.com/file/d/${FAIL}/preview"]`).waitFor();
+    await v.close();
+    await q.getByRole('button', { name: 'Padam subject' }).click();
+    await q.locator('h1', { hasText: 'Pengenalan Kuliah Haraki' }).waitFor();
+    await q.close();
   });
 
   await langkah('padam subject draf; senarai course menunjukkan kiraan betul', async () => {
@@ -230,6 +259,18 @@ try {
     await page.getByRole('link', { name: 'Tambah artikel' }).click();
     await page.fill('#tajuk', 'Adab Menuntut Ilmu <img src=x onerror=alert(1)>');
     await page.fill('#ringkasan', 'Adab asas penuntut ilmu.');
+    // butang B dan I: bungkus setiap baris yang dipilih, tekan lagi untuk buang, Ctrl+I juga berfungsi
+    await page.fill('#isi', 'Ibrahim Bin Ani\nKetua Pemuda');
+    await page.locator('#isi').evaluate((e) => { e.focus(); e.setSelectionRange(0, e.value.length); });
+    await page.click('[data-tebal]');
+    assert.equal(await page.inputValue('#isi'), '**Ibrahim Bin Ani**\n**Ketua Pemuda**');
+    await page.click('[data-tebal]');
+    assert.equal(await page.inputValue('#isi'), 'Ibrahim Bin Ani\nKetua Pemuda');
+    await page.locator('#isi').evaluate((e) => { e.focus(); e.setSelectionRange(0, 15); });
+    await page.click('[data-condong]');
+    assert.equal(await page.inputValue('#isi'), '*Ibrahim Bin Ani*\nKetua Pemuda');
+    await page.keyboard.press('Control+i');
+    assert.equal(await page.inputValue('#isi'), 'Ibrahim Bin Ani\nKetua Pemuda');
     await page.fill('#isi', '## Niat\n\nIkhlas **penting** dalam menuntut ilmu.\n\n- satu\n- dua');
     await page.locator('#kira-isi').getByText(/kurang \d+ untuk sasaran 2000/).waitFor();
     await page.fill('#meta_description', 'Panduan adab menuntut ilmu untuk pelajar baharu.');

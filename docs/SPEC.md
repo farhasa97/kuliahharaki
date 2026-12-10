@@ -112,6 +112,7 @@ Jadual `pelan` dibuang: harga dan item berada di borang BCL, dan bulan dikira da
 ## 8. Video
 
 - Setiap subject simpan `video_sumber` dan `video_id`. Fasa awal semua `youtube`.
+- **Google Drive (10/12/2026):** subject boleh guna fail Drive (video atau audio) selain YouTube. `video_id` disimpan sebagai `gd:<ID fail>`; pemain ialah iframe `drive.google.com/file/d/<ID>/preview`. Fail mesti dikongsi "Sesiapa yang mempunyai pautan" (Pelihat), jadi sama seperti YouTube unlisted: boleh dikongsi pautan. Tiada isyarat tamat, jadi khatam ditanda manual oleh pelajar. Tiada thumbnail kad untuk Drive. Folder Drive ditolak.
 - Pemain guna YouTube IFrame API. Peristiwa video tamat menanda subject selesai. Ini dilaporkan oleh browser, jadi boleh dipalsukan. Diterima untuk kes guna ini.
 - Server hanya menyerahkan `video_id` subject premium kepada pelajar yang layak. Pelajar bukan pelanggan tak nampak ID tersebut.
 - **Had yang diketahui:** YouTube unlisted tak boleh dikunci. Pelajar yang layak boleh salin link dan kongsi, atau simpan dan tonton selepas langganan atau akses video tamat. Penyelesaian: migrasi premium ke Bunny Stream dengan embed token. Struktur data dah sedia, hanya video perlu diupload semula.
