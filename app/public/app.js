@@ -706,7 +706,7 @@ async function laluan() {
 }
 
 // Warna tema daripada Tetapan laman; disimpan supaya muatan seterusnya terus berwarna betul.
-const BRAND_WARNA = { kuning: '#F0C60E', biru: '#1D4ED8', ungu: '#6D28D9', marun: '#8B1E3F', arang: '#1F2937' };
+const BRAND_WARNA = { kuning: '#F0C60E', biru: '#1D4ED8', ungu: '#6D28D9', marun: '#8B1E3F', arang: '#1F2937', zaitun: '#556B2F' };
 function pasangWarna(w) {
   const warna = BRAND_WARNA[w] ? w : 'kuning';
   if (warna === 'kuning') document.documentElement.removeAttribute('data-warna'); else document.documentElement.setAttribute('data-warna', warna);

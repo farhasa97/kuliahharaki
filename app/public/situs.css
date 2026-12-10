@@ -24,6 +24,7 @@
 :root[data-warna=biru]{--su:#1D4ED8;--su2:#1E4FD0;--su3:#173EA6;--sm:#D7E2FB;--sg:#0F1A2E;--st:#fff;--accent:#1E4FD0;--accent-strong:#173EA6;--accent-soft:#E6EDFC;--brand:#1D4ED8}
 :root[data-warna=ungu]{--su:#6D28D9;--su2:#6B2BCB;--su3:#5420A3;--sm:#E5D8F8;--sg:#1A1328;--st:#fff;--accent:#6B2BCB;--accent-strong:#5420A3;--accent-soft:#F0E9FC;--brand:#6D28D9}
 :root[data-warna=marun]{--su:#8B1E3F;--su2:#8E2142;--su3:#6E1832;--sm:#F1D5DD;--sg:#22141A;--st:#fff;--accent:#8E2142;--accent-strong:#6E1832;--accent-soft:#F8E8ED;--brand:#8B1E3F}
+:root[data-warna=zaitun]{--su:#556B2F;--su2:#5F7530;--su3:#465826;--sm:#DDE3C6;--sg:#1E2414;--st:#fff;--accent:#5F7530;--accent-strong:#465826;--accent-soft:#EEF2DF;--brand:#556B2F}
 :root[data-warna=arang]{--su:#1F2937;--su2:#2B3644;--su3:#111827;--sm:#D9DDE3;--sg:#111827;--st:#fff;--accent:#2B3644;--accent-strong:#111827;--accent-soft:#ECEEF1;--brand:#1F2937}
 
 *{box-sizing:border-box}
@@ -49,7 +50,7 @@ body.situs img{max-width:100%}
 .menu .sub-menu{display:none;position:absolute;top:100%;left:0;min-width:270px;background:#fff;border-radius:8px;box-shadow:0 14px 30px -10px rgba(0,0,0,.35);padding:6px;z-index:50;flex-direction:column}
 .nav-sub:hover .sub-menu,.nav-sub:focus-within .sub-menu{display:flex}
 .menu .sub-menu a{text-transform:none;letter-spacing:0;font-size:14px;color:#1c1d22;padding:11px 12px;white-space:normal;line-height:1.3;border-radius:6px}
-.menu .sub-menu a:hover{background:rgba(240,198,14,.2)}
+.menu .sub-menu a:hover{background:var(--accent-soft)}
 .menu-butang{display:none;background:none;border:0;padding:8px;cursor:pointer;color:var(--st);border-radius:8px}
 .menu-butang svg{width:26px;height:26px;display:block}
 .vis-masuk{display:none!important}
@@ -305,16 +306,16 @@ body.situs .kepala{z-index:40}
 .hk-slaid.aktif .hk-isi .bekas>*{opacity:1;transform:none}
 .hk-slaid.aktif .hk-isi .bekas>:nth-child(1){transition-delay:.25s}.hk-slaid.aktif .hk-isi .bekas>:nth-child(2){transition-delay:.4s}
 .hk-slaid.aktif .hk-isi .bekas>:nth-child(3){transition-delay:.55s}.hk-slaid.aktif .hk-isi .bekas>:nth-child(4){transition-delay:.7s}
-.hk-kicker{display:inline-block;background:var(--su);color:#111;font:800 12px/1 var(--font-isi);letter-spacing:.14em;text-transform:uppercase;padding:9px 16px;border-radius:99px;margin:0}
+.hk-kicker{display:inline-block;background:var(--su);color:var(--st);font:800 12px/1 var(--font-isi);letter-spacing:.14em;text-transform:uppercase;padding:9px 16px;border-radius:99px;margin:0}
 body.situs .hk-tajuk{font:800 clamp(30px,5.4vw,62px)/1.08 var(--font-slab);margin:18px 0 16px;color:#fff;overflow-wrap:anywhere}
-.hk-tajuk mark{background:var(--su);color:#111;padding:0 10px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.hk-tajuk mark{background:var(--su);color:var(--st);padding:0 10px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .hk-teks{color:rgba(255,255,255,.86);font-size:clamp(15px,1.6vw,18px);max-width:640px;margin:0 auto}
 .hero-k .aksi{justify-content:center;margin-top:28px}
 .hero-k .btn-s.garis{background:transparent;color:#fff;border-color:rgba(255,255,255,.75)}
 .hero-k .btn-s.garis:hover{background:#fff;color:#111;border-color:#fff}
 .hk-grid{position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(25% - 1px),rgba(255,255,255,.07) calc(25% - 1px),rgba(255,255,255,.07) 25%)}
 .hk-anak{position:absolute;top:50%;z-index:3;width:50px;height:50px;margin-top:-25px;border:0;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .25s,color .25s}
-.hk-anak:hover,.hk-anak:focus-visible{background:var(--su);color:#111}
+.hk-anak:hover,.hk-anak:focus-visible{background:var(--su);color:var(--st)}
 .hk-anak svg{width:18px;height:18px}
 .hk-anak.kiri{left:18px}.hk-anak.kanan{right:18px}
 .hk-titik{position:absolute;bottom:100px;left:0;right:0;display:flex;justify-content:center;gap:10px;z-index:3}
@@ -326,9 +327,11 @@ body.situs .hk-tajuk{font:800 clamp(30px,5.4vw,62px)/1.08 var(--font-slab);margi
 .kad-stat-s{display:block;background:var(--sg);color:#fff;text-decoration:none;padding:24px 18px;text-align:center;box-shadow:0 18px 34px -20px rgba(0,0,0,.55);transition:color .35s}
 .kad-stat-s::before{content:"";position:absolute;inset:0;background:var(--su);transform:translateY(101%);transition:transform .5s var(--ease);z-index:-1}
 .kad-stat-s:hover::before,.kad-stat-s:focus-visible::before{transform:none}
-.kad-stat-s:hover,.kad-stat-s:focus-visible{color:#111}
+.kad-stat-s:hover,.kad-stat-s:focus-visible{color:var(--st)}
 .kad-stat-s b{display:block;font:800 clamp(26px,3.4vw,38px)/1 var(--font-slab);color:var(--su);transition:color .35s}
-.kad-stat-s:hover b,.kad-stat-s:focus-visible b{color:#111}
+.kad-stat-s:hover b,.kad-stat-s:focus-visible b{color:var(--st)}
+:root[data-warna] .kad-stat-s b{color:var(--sm)}
+:root[data-warna] .kad-stat-s:hover b,:root[data-warna] .kad-stat-s:focus-visible b{color:var(--st)}
 .kad-stat-s span{display:block;margin-top:8px;font:700 13px/1.3 var(--font-isi);letter-spacing:.06em;text-transform:uppercase}
 
 /* ---------- panel admin: tema sama dengan laman (kuning, hitam, putih) ---------- */

@@ -7,6 +7,7 @@ export const WARNA = {
   ungu: { nama: 'Ungu', brand: '#6D28D9' },
   marun: { nama: 'Marun', brand: '#8B1E3F' },
   arang: { nama: 'Arang', brand: '#1F2937' },
+  zaitun: { nama: 'Hijau zaitun', brand: '#556B2F' },
 };
 
 export const MEDAN = {

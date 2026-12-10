@@ -50,7 +50,7 @@ test('Home: hero daripada tetapan, statistik, kuliah terbaharu (hanya golongan a
   assert.ok(html.includes('https://wa.me/60134874206') && html.includes('+60 13-487 4206'));
   assert.ok(html.includes('No 7, Shah Alam') && html.includes('https://facebook.com/kh'));
   assert.ok(html.includes('rel="canonical" href="https://kuliahharaki.com/"') && html.includes('index, follow'));
-  assert.ok(html.includes('<link rel="stylesheet" href="/situs.css">') && html.includes('<script src="/rangka.js" defer>'));
+  assert.ok(html.includes('<link rel="stylesheet" href="/situs.css?v=25">') && html.includes('<script src="/rangka.js?v=25" defer>'));
   assert.match(r.kepala.get('cache-control'), /max-age=300/);
 });
 
@@ -151,4 +151,16 @@ test('warna hijau lama yang tersimpan tidak lagi digunakan: laman jatuh ke kunin
   assert.ok(!html.includes('data-warna') && html.includes('name="theme-color" content="#F0C60E"'));
   const A = minta(repo, await login(repo, 'utama@gmail.com'));
   assert.equal((await A('PUT', '/api/admin/tetapan', { warna: 'hijau' })).status, 400, 'hijau bukan pilihan lagi');
+});
+
+test('versi aset (?v=) sama dengan VERSI service worker di semua halaman', async () => {
+  const { readFileSync } = await import('node:fs');
+  const sw = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
+  const v = sw.match(/VERSI = 'kh-v(\d+)'/)[1];
+  for (const f of ['../src/rangka.js', '../public/lms/index.html', '../public/panel/index.html', '../public/sw.js']) {
+    const isi = readFileSync(new URL(f, import.meta.url), 'utf8');
+    const semua = [...isi.matchAll(/\.(?:css|js)\?v=(\d+)/g)].map((m) => m[1]);
+    assert.ok(semua.length > 0, f);
+    for (const x of semua) assert.equal(x, v, `${f} guna ?v=${x}, sw kh-v${v}`);
+  }
 });
