@@ -120,3 +120,26 @@ export const tarikhMy = (iso) => {
   const d = new Date(Date.parse(iso) + 8 * 3600e3).toISOString().slice(0, 10);
   return `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 };
+
+// ---------- arkib ala blog: tahun > bulan > tajuk (waktu Malaysia) ----------
+export const NAMA_BULAN = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+export const tahunBulanMy = (iso) => {
+  const t = Date.parse(iso);
+  if (!iso || Number.isNaN(t)) return null;
+  const d = new Date(t + 8 * 3600e3);
+  return { tahun: d.getUTCFullYear(), bulan: d.getUTCMonth() + 1 };
+};
+// Senarai sudah tersusun terbaharu dahulu. Pulangkan [{ tahun, bil, bulan: [{ bulan, nama, bil, item: [{slug, tajuk}] }] }].
+export function arkib(senarai) {
+  const peta = new Map();
+  for (const a of senarai) {
+    const tb = tahunBulanMy(a.diterbit_pada || a.dicipta_pada);
+    if (!tb) continue;
+    if (!peta.has(tb.tahun)) peta.set(tb.tahun, { tahun: tb.tahun, bil: 0, bulan: new Map() });
+    const t = peta.get(tb.tahun); t.bil++;
+    if (!t.bulan.has(tb.bulan)) t.bulan.set(tb.bulan, { bulan: tb.bulan, nama: NAMA_BULAN[tb.bulan - 1], bil: 0, item: [] });
+    const b = t.bulan.get(tb.bulan); b.bil++; b.item.push({ slug: a.slug, tajuk: a.tajuk });
+  }
+  return [...peta.values()].sort((x, y) => y.tahun - x.tahun)
+    .map((t) => ({ ...t, bulan: [...t.bulan.values()].sort((x, y) => y.bulan - x.bulan) }));
+}

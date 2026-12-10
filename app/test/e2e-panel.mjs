@@ -727,11 +727,22 @@ try {
     // menu atas desktop: dropdown muncul bila hover, klik membuka program
     await q.setViewportSize({ width: 1280, height: 800 });
     await q.goto(`${B}/tentang-kami`);
-    assert.ok(!(await q.locator('.sub-menu').isVisible()));
-    await q.locator('.nav-sub > a').hover();
+    assert.ok(!(await q.locator('.sub-menu').first().isVisible()));
+    await q.locator('.nav-sub > a[href="/lms/"]').hover();
     await q.locator('.sub-menu a', { hasText: 'LMS 2 - Pengajian Berkitab' }).waitFor({ state: 'visible' });
     if (SKRIN) await q.screenshot({ path: `${SKRIN}/22-program-dropdown.png` });
     await q.locator('.sub-menu a', { hasText: 'LMS 2 - Pengajian Berkitab' }).click();
+    // dropdown Aktiviti: tahun, kemudian bulan di sisi; klik bulan menapis senarai
+    await q.goto(`${B}/tentang-kami`);
+    await q.locator('.nav-sub > a[href="/aktiviti"]').hover();
+    await q.locator('.sub-arkib .sub-tahun > a').first().hover();
+    const bulan = q.locator('.sub-bulan a').first();
+    await bulan.waitFor({ state: 'visible' });
+    assert.match(await bulan.textContent(), /\d+ aktiviti$/);
+    await bulan.click();
+    await q.locator('.tapis-arkib').waitFor();
+    assert.ok(await q.locator('.arkib-s summary a.pilih').isVisible());
+    await q.goto(`${B}/lms/#/program/pengajian-berkitab`);
     await q.locator('.tab-program a.aktif', { hasText: 'LMS 2 - Pengajian Berkitab' }).waitFor();
     if (SKRIN) await q.screenshot({ path: `${SKRIN}/23-program-lms-desktop.png`, fullPage: true });
     await q.close();

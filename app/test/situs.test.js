@@ -50,7 +50,7 @@ test('Home: hero daripada tetapan, statistik, kuliah terbaharu (hanya golongan a
   assert.ok(html.includes('https://wa.me/60134874206') && html.includes('+60 13-487 4206'));
   assert.ok(html.includes('No 7, Shah Alam') && html.includes('https://facebook.com/kh'));
   assert.ok(html.includes('rel="canonical" href="https://kuliahharaki.com/"') && html.includes('index, follow'));
-  assert.ok(html.includes('<link rel="stylesheet" href="/situs.css?v=25">') && html.includes('<script src="/rangka.js?v=25" defer>'));
+  assert.ok(html.includes('<link rel="stylesheet" href="/situs.css?v=26">') && html.includes('<script src="/rangka.js?v=26" defer>'));
   assert.match(r.kepala.get('cache-control'), /max-age=300/);
 });
 
@@ -163,4 +163,27 @@ test('versi aset (?v=) sama dengan VERSI service worker di semua halaman', async
     assert.ok(semua.length > 0, f);
     for (const x of semua) assert.equal(x, v, `${f} guna ?v=${x}, sw kh-v${v}`);
   }
+});
+
+test('arkib ala blog: tahun > bulan (waktu Malaysia), dropdown menu, widget sisi dan tapisan ?tahun=&bulan=', async () => {
+  const { arkib } = await import('../src/lib/artikel.js');
+  const repo = repoPalsu();
+  // 30/11/2026 17:00 UTC = 01/12/2026 01:00 waktu Malaysia
+  for (const [tajuk, masa] of [['Dukhan', '2026-12-03T02:00:00Z'], ['Matahari dari Barat', '2026-11-30T17:00:00Z'], ['Konfusius', '2026-11-10T02:00:00Z'], ['Lama', '2025-06-01T02:00:00Z']]) {
+    await repo.ciptaArtikel({ tajuk, slug: tajuk.toLowerCase().replace(/ /g, '-'), status: 'terbit' }, masa);
+  }
+  await repo.ciptaArtikel({ jenis: 'aktiviti', tajuk: 'Daurah', slug: 'daurah', status: 'terbit' }, '2026-11-15T02:00:00Z');
+  const ark = arkib(await repo.senaraiArtikel());
+  assert.deepEqual(ark.map((t) => [t.tahun, t.bil, t.bulan.map((b) => [b.nama, b.bil])]), [[2026, 3, [['Disember', 2], ['November', 1]]], [2025, 1, [['Jun', 1]]]]);
+  const P = minta(repo);
+  const senarai = (await P('GET', '/artikel')).teks;
+  assert.ok(senarai.includes('href="/artikel?tahun=2026&amp;bulan=12">Disember<small>2 artikel</small>'), 'dropdown menu bulan');
+  assert.ok(senarai.includes('href="/aktiviti?tahun=2026&amp;bulan=11">November<small>1 aktiviti</small>'), 'dropdown aktiviti');
+  assert.ok(senarai.includes('class="arkib-s"') && senarai.includes('>2 artikel</span>') && senarai.includes('href="/artikel/dukhan">Dukhan</a></li>'));
+  const dis = (await P('GET', '/artikel?tahun=2026&bulan=12')).teks;
+  assert.ok(dis.includes('Artikel · Disember 2026') && dis.includes('Matahari dari Barat</h3>') && !dis.includes('Konfusius</h3>'));
+  const t25 = (await P('GET', '/artikel?tahun=2025')).teks;
+  assert.ok(t25.includes('Lama</h3>') && !t25.includes('Dukhan</h3>'));
+  const salah = (await P('GET', '/artikel?tahun=1999')).teks; // tahun tiada: senarai penuh
+  assert.ok(salah.includes('Dukhan</h3>') && salah.includes('Lama</h3>'));
 });

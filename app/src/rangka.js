@@ -26,8 +26,12 @@ export const kepalaHtml = (laman, aktif = '') => `<header class="kepala"><div cl
     ${NAV.map(([k, href, label]) => {
     const pautan = `<a href="${href}"${aktif === k ? ' class="aktif" aria-current="page"' : ''}>${label}</a>`;
     // Sub tab LMS (program): dropdown di desktop (hover atau fokus papan kekunci), senarai berinden dalam menu telefon.
-    if (k !== 'lms' || !laman.program?.length) return pautan;
-    return `<div class="nav-sub">${pautan}<div class="sub-menu">${laman.program.map((p) => `<a href="/lms/#/program/${encodeURIComponent(p.slug)}">${h(p.tajuk)}</a>`).join('')}</div></div>`;
+    if (k === 'lms' && laman.program?.length) return `<div class="nav-sub">${pautan}<div class="sub-menu">${laman.program.map((p) => `<a href="/lms/#/program/${encodeURIComponent(p.slug)}">${h(p.tajuk)}</a>`).join('')}</div></div>`;
+    // Artikel dan Aktiviti: dropdown tahun; di desktop setiap tahun membuka senarai bulan di sisi (telefon: tahun sahaja).
+    const ark = (k === 'artikel' || k === 'aktiviti') && laman.arkib?.[k];
+    if (!ark?.length) return pautan;
+    const unit = k === 'artikel' ? 'artikel' : 'aktiviti';
+    return `<div class="nav-sub">${pautan}<div class="sub-menu sub-arkib">${ark.slice(0, 8).map((t) => `<div class="sub-tahun"><a href="${href}?tahun=${t.tahun}">${t.tahun}<small>${t.bil}</small></a><div class="sub-bulan">${t.bulan.map((b) => `<a href="${href}?tahun=${t.tahun}&amp;bulan=${b.bulan}">${b.nama}<small>${b.bil} ${unit}</small></a>`).join('')}</div></div>`).join('')}</div></div>`;
   }).join('\n    ')}
     <a class="vis-masuk${aktif === 'dashboard' ? ' aktif' : ''}" href="/lms/#/dashboard">Dashboard</a>
     <button class="vis-masuk" id="keluar" type="button">Log keluar</button>
@@ -87,7 +91,7 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow">' : '<meta name="ro
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Roboto+Slab:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="/situs.css?v=25">
+<link rel="stylesheet" href="/situs.css?v=26">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body class="situs">
@@ -100,8 +104,8 @@ ${mentah ? badan : `<div class="kandungan"><div class="bekas">${badan}</div></di
 </main>
 ${kakiHtml(laman)}
 ${waHtml(laman)}
-<script src="/rangka.js?v=25" defer></script>
-<script src="/gerak.js?v=25" defer></script>
+<script src="/rangka.js?v=26" defer></script>
+<script src="/gerak.js?v=26" defer></script>
 </body>
 </html>`;
 }

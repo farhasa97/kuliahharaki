@@ -51,6 +51,38 @@ body.situs img{max-width:100%}
 .nav-sub:hover .sub-menu,.nav-sub:focus-within .sub-menu{display:flex}
 .menu .sub-menu a{text-transform:none;letter-spacing:0;font-size:14px;color:#1c1d22;padding:11px 12px;white-space:normal;line-height:1.3;border-radius:6px}
 .menu .sub-menu a:hover{background:var(--accent-soft)}
+/* dropdown arkib Artikel / Aktiviti: tahun, kemudian bulan di sisi */
+.menu .sub-arkib{min-width:170px;left:auto;right:0}
+.sub-tahun{position:relative}
+.menu .sub-arkib a{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.menu .sub-arkib small{font-size:12px;color:#777;font-weight:500}
+.menu .sub-tahun>a{justify-content:flex-start}
+.menu .sub-tahun>a small{margin-left:auto}
+.menu .sub-tahun>a::before{content:"\2039";font-size:16px;color:#999;margin-right:-4px}
+.sub-bulan{display:none;position:absolute;right:100%;top:-6px;min-width:230px;background:#fff;border-radius:8px;box-shadow:0 14px 30px -10px rgba(0,0,0,.35);padding:6px;flex-direction:column;max-height:70vh;overflow:auto}
+.sub-tahun:hover .sub-bulan,.sub-tahun:focus-within .sub-bulan{display:flex}
+.sub-tahun:hover>a{background:var(--accent-soft)}
+/* widget arkib ala blog di sisi senarai */
+.susun-arkib{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:28px;align-items:start}
+.susun-arkib .grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+.arkib-s{border:1px solid #e7e7e7;border-radius:8px;padding:16px 16px 12px;background:#fff;position:sticky;top:90px}
+.arkib-s h2{font:700 16px/1.3 var(--font-slab);margin:0 0 10px;padding-bottom:10px;border-bottom:2px solid var(--su)}
+.arkib-s ul{list-style:none;margin:0;padding:0}
+.arkib-s summary{display:flex;align-items:center;gap:8px;padding:7px 0;cursor:pointer;list-style:none}
+.arkib-s summary::-webkit-details-marker{display:none}
+.arkib-s summary::before{content:"";width:0;height:0;border-left:6px solid #999;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;transition:transform .2s;flex:none}
+.arkib-s details[open]>summary::before{transform:rotate(90deg)}
+.arkib-s summary a{color:#1c1d22;text-decoration:none;font-weight:600;font-size:14.5px}
+.arkib-s summary a:hover,.arkib-s summary a.pilih{color:var(--su3)}
+.arkib-s summary a.pilih{text-decoration:underline;text-underline-offset:3px}
+.arkib-s .bil{margin-left:auto;font-size:12px;color:#777;background:#f3f3f1;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.arkib-bulan{padding-left:14px!important;border-left:1px solid #eee;margin-left:3px!important}
+.arkib-bulan summary a{font-weight:500;font-size:14px}
+.arkib-item{padding:2px 0 8px 14px!important}
+.arkib-item li{padding:4px 0;font-size:13.5px;line-height:1.35}
+.arkib-item a{color:#444;text-decoration:none}.arkib-item a:hover{color:var(--su3);text-decoration:underline}
+.tapis-arkib{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:0 0 16px;padding:11px 14px;background:var(--accent-soft);border-radius:8px;font-size:14px}
+.tapis-arkib p{margin:0}.tapis-arkib a{font-weight:600;color:#1c1d22}
 .menu-butang{display:none;background:none;border:0;padding:8px;cursor:pointer;color:var(--st);border-radius:8px}
 .menu-butang svg{width:26px;height:26px;display:block}
 .vis-masuk{display:none!important}
@@ -218,6 +250,10 @@ body.situs .badge.free{background:var(--su);color:#111;border-color:var(--su)}
   .nav-sub>a{display:block}
   .menu .sub-menu{display:flex;position:static;box-shadow:none;background:transparent;padding:0 0 0 16px;min-width:0;border-radius:0}
   .menu .sub-menu a{color:var(--st);font-size:13.5px;border-radius:0;padding:12px 10px}
+  .sub-bulan,.menu .sub-tahun>a::before{display:none!important}
+  .menu .sub-arkib small{color:var(--st);opacity:.75}
+  .susun-arkib{grid-template-columns:1fr}
+  .arkib-s{position:static}
   .hero-s .bekas{grid-template-columns:1fr;gap:28px}.hero-s{padding-top:34px}
   .grid-3{grid-template-columns:1fr 1fr}
   .kaki-grid{grid-template-columns:1fr 1fr}
@@ -225,6 +261,7 @@ body.situs .badge.free{background:var(--su);color:#111;border-color:var(--su)}
   .dash-s{grid-template-columns:1fr}
 }
 @media (max-width:560px){
+  .susun-arkib .grid-3{grid-template-columns:1fr}
   .grid-3{grid-template-columns:1fr}.kaki-grid{grid-template-columns:1fr}
   .baris-kuliah{grid-template-columns:112px minmax(0,1fr);gap:12px}.baris-kuliah h3{font-size:16px}
   .senarai-kuliah.grid{grid-template-columns:1fr}
@@ -290,7 +327,8 @@ body.situs .kepala{z-index:40}
 .kad-s .isi-kad{position:relative}
 .kad-s .isi-kad::before{content:"";position:absolute;inset:0;background:var(--su);transform:translateX(-101%);transition:transform .55s var(--ease);z-index:-1}
 .kad-s:hover .isi-kad::before{transform:none}
-.kad-s:hover .meta-s{color:#111}
+.kad-s .isi-kad h3,.kad-s .isi-kad p,.kad-s .meta-s{transition:color .35s}
+.kad-s:hover .isi-kad h3,.kad-s:hover .isi-kad p,.kad-s:hover .meta-s{color:var(--st)}
 
 /* ---------- carousel hero (penuh lebar) ---------- */
 .hero-k{position:relative;height:clamp(540px,86vh,780px);overflow:hidden;background:var(--sg);color:#fff;isolation:isolate;z-index:1}

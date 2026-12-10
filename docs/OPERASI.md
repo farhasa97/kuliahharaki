@@ -300,6 +300,15 @@ Jalankan sekali di Cloudflare D1 (Console), selepas atau sebelum deploy: kandung
 - Laman: dropdown di bawah "Kuliah Haraki LMS" pada menu atas (senarai berinden di telefon), dan sub tab Semua / LMS 1 / ... di halaman LMS. Penapis Guru dan Harga berfungsi dalam setiap tab.
 - Guru tidak memilih program; admin yang menyusun course ke dalam program.
 
+### A1p. Arkib Artikel dan Aktiviti ala blog (10/12/2026)
+
+Tiada SQL. Tahun dan bulan diambil daripada tarikh terbit (waktu Malaysia).
+
+- Menu atas: hover **Artikel** atau **Aktiviti** untuk senarai tahun (dengan bilangan); hover tahun untuk senarai bulan ("2 artikel"). Telefon: tahun sahaja.
+- Halaman `/artikel` dan `/aktiviti`: widget **Arkib** di sisi (bawah senarai di telefon), tahun > bulan > tajuk, boleh buka tutup.
+- Tapisan: `/artikel?tahun=2026` atau `/artikel?tahun=2026&bulan=12`. Tahun yang tiada data diabaikan (senarai penuh).
+- Tarikh arkib ikut tarikh terbit. Untuk susun artikel lama ke tahun asal, tarikh terbit perlu dibetulkan di D1 (lajur `diterbit_pada`).
+
 ## B. Konsol admin
 
 Buka URL Worker dalam Chrome, tekan F12, tab Console, tampal baris pertama dengan `ADMIN_TOKEN` kau (dalam pelayar kau sendiri, bukan chat):

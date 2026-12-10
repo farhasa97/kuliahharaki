@@ -8,7 +8,7 @@ import { perananPenuh, senaraiAdmin } from './lib/peranan.js';
 import { gabungTetapan, urlLogo, LALAI, gambarHero } from './lib/tetapan.js';
 import { thumbAwam, urlThumb } from './lib/pelajar.js';
 import { hariIni } from './lib/langganan.js';
-import { h, paparMarkdown, tarikhMy } from './lib/artikel.js';
+import { h, paparMarkdown, tarikhMy, arkib, tahunBulanMy, NAMA_BULAN } from './lib/artikel.js';
 import { halamanPenuh } from './rangka.js';
 
 const HTML = { 'content-type': 'text/html; charset=utf-8' };
@@ -21,7 +21,11 @@ const teksBiasa = (isi, jenis) => new Response(isi, { headers: { 'content-type':
 export async function muatLaman(repo) {
   let program = [];
   try { program = (await repo.senaraiProgram()).map(({ id, slug, tajuk, huraian }) => ({ id, slug, tajuk, huraian: huraian ?? null })); } catch { /* sebelum migrasi 0012 */ }
-  try { const g = gabungTetapan(await repo.semuaTetapan()); return { ...g.nilai, logo: urlLogo(g), program }; } catch { return { ...LALAI, logo: null, program }; }
+  // Arkib tahun dan bulan untuk dropdown Artikel dan Aktiviti (tanpa senarai tajuk supaya ringan).
+  const [art, akt] = await Promise.all(['artikel', 'aktiviti'].map((jenis) => repo.senaraiArtikel({ jenis }).catch(() => [])));
+  const ringkas = (s) => arkib(s).map(({ tahun, bil, bulan }) => ({ tahun, bil, bulan: bulan.map(({ bulan: b, nama, bil: n }) => ({ bulan: b, nama, bil: n })) }));
+  const tambahan = { program, arkib: { artikel: ringkas(art), aktiviti: ringkas(akt) } };
+  try { const g = gabungTetapan(await repo.semuaTetapan()); return { ...g.nilai, logo: urlLogo(g), ...tambahan }; } catch { return { ...LALAI, logo: null, ...tambahan }; }
 }
 
 const JENIS = {
@@ -126,12 +130,48 @@ async function halamanHome({ env, repo, laman, tapak, boleh, now }) {
 }
 
 // ---------- senarai dan butiran artikel / aktiviti ----------
-async function halamanSenarai(jenis, { repo, laman, tapak, boleh }) {
+// Widget arkib ala blog (tahun > bulan > tajuk) di sisi senarai. <details> supaya boleh buka tutup tanpa JavaScript.
+function widgetArkib(jenis, ark, pilih) {
   const j = JENIS[jenis];
-  const senarai = (await repo.senaraiArtikel({ jenis }).catch(() => [])).slice(0, MAKS_SENARAI);
+  if (!ark.length) return '';
+  const unit = jenis === 'artikel' ? 'artikel' : 'aktiviti';
+  const tahunTerkini = ark[0].tahun;
+  return `<aside class="arkib-s" aria-label="Arkib ${j.label}"><h2>Arkib ${j.label}</h2><ul class="arkib-tahun">${ark.map((t) => {
+    const bukaT = pilih.tahun ? pilih.tahun === t.tahun : t.tahun === tahunTerkini;
+    return `<li><details${bukaT ? ' open' : ''}><summary><a href="${j.awalan}?tahun=${t.tahun}"${pilih.tahun === t.tahun && !pilih.bulan ? ' class="pilih" aria-current="page"' : ''}>${t.tahun}</a><span class="bil">${t.bil}</span></summary>
+      <ul class="arkib-bulan">${t.bulan.map((b) => {
+      const ini = pilih.tahun === t.tahun && pilih.bulan === b.bulan;
+      const bukaB = ini || (!pilih.tahun && t.tahun === tahunTerkini && b === t.bulan[0]);
+      return `<li><details${bukaB ? ' open' : ''}><summary><a href="${j.awalan}?tahun=${t.tahun}&amp;bulan=${b.bulan}"${ini ? ' class="pilih" aria-current="page"' : ''}>${b.nama}</a><span class="bil" title="${b.bil} ${unit}">${b.bil} ${unit}</span></summary>
+        <ul class="arkib-item">${b.item.map((a) => `<li><a href="${j.awalan}/${h(a.slug)}">${h(a.tajuk)}</a></li>`).join('')}</ul></details></li>`;
+    }).join('')}</ul></details></li>`;
+  }).join('')}</ul></aside>`;
+}
+
+async function halamanSenarai(jenis, { repo, laman, tapak, boleh, url }) {
+  const j = JENIS[jenis];
+  const semua = await repo.senaraiArtikel({ jenis }).catch(() => []);
+  const ark = arkib(semua);
+  // ?tahun=2026 atau ?tahun=2026&bulan=12; nilai tidak sah diabaikan (senarai penuh).
+  const tahun = Number(url.searchParams.get('tahun')), bulan = Number(url.searchParams.get('bulan'));
+  const pilih = {};
+  if (ark.some((t) => t.tahun === tahun)) {
+    pilih.tahun = tahun;
+    if (bulan >= 1 && bulan <= 12) pilih.bulan = bulan;
+  }
+  const senarai = (pilih.tahun ? semua.filter((a) => {
+    const tb = tahunBulanMy(a.diterbit_pada || a.dicipta_pada);
+    return tb && tb.tahun === pilih.tahun && (!pilih.bulan || tb.bulan === pilih.bulan);
+  }) : semua).slice(0, MAKS_SENARAI);
+  const tempoh = pilih.tahun ? (pilih.bulan ? `${NAMA_BULAN[pilih.bulan - 1]} ${pilih.tahun}` : String(pilih.tahun)) : '';
+  const qs = pilih.tahun ? `?tahun=${pilih.tahun}${pilih.bulan ? `&bulan=${pilih.bulan}` : ''}` : '';
+  const kepalaTapis = tempoh ? `<div class="tapis-arkib"><p>${h(j.label)} bagi <b>${h(tempoh)}</b>: ${senarai.length}</p><a href="${j.awalan}">Lihat semua</a></div>` : '';
+  const isi = senarai.length ? `<div class="grid-3">${senarai.map((a, i) => kadArtikel(jenis, a, i)).join('')}</div>` : `<p class="kosong-s">${tempoh ? `Tiada ${jenis} pada ${h(tempoh)}.` : j.kosong}</p>`;
+  const sisi = widgetArkib(jenis, ark, pilih);
   return keluarHtml(halamanPenuh({
-    laman, tapak, tajuk: j.tajukSenarai(laman), deskripsi: j.deskripsi(laman), kanonik: tapak + j.awalan, noindex: !boleh, aktif: jenis, band: j.label, crumb: [['Home', '/'], [j.label]],
-    badan: senarai.length ? `<div class="grid-3">${senarai.map((a, i) => kadArtikel(jenis, a, i)).join('')}</div>` : `<p class="kosong-s">${j.kosong}</p>`,
+    laman, tapak, tajuk: tempoh ? `${j.label} ${tempoh} · ${laman.nama}` : j.tajukSenarai(laman), deskripsi: j.deskripsi(laman), kanonik: tapak + j.awalan + qs, noindex: !boleh, aktif: jenis,
+    band: tempoh ? `${j.label} · ${tempoh}` : j.label, crumb: tempoh ? [['Home', '/'], [j.label, j.awalan], [tempoh]] : [['Home', '/'], [j.label]],
+    badan: sisi ? `<div class="susun-arkib"><div>${kepalaTapis}${isi}</div>${sisi}</div>` : isi,
   }), 200, { 'cache-control': 'public, max-age=300' });
 }
 
@@ -207,7 +247,7 @@ export async function halamanSitus(req, env, url, repo, now) {
   }
 
   const laman = await muatLaman(repo);
-  const ctx = { req, env, repo, laman, tapak, boleh, now };
+  const ctx = { req, env, repo, laman, tapak, boleh, now, url };
   if (p === '/') return halamanHome(ctx);
   if (p === '/tentang-kami') return halamanTentang(ctx);
   if (p === '/artikel') return halamanSenarai('artikel', ctx);
