@@ -48,6 +48,8 @@ Platform pembelajaran untuk satu kuliah (single-tenant). Pelajar tonton video pe
 
 - **Laman web (rangka 28/11/2026):** kuliahharaki.com ialah laman web berbilang tab (Home, Kuliah Haraki LMS, Tentang Kami, Artikel, Aktiviti, Dashboard bila log masuk) dalam tema kuning; LMS dipindah ke `/lms/`. Rujukan rupa: laman kawan pemilik (susunan, warna, penapis Free/Paid); kandungan, logo dan gambar kekal milik Kuliah Haraki. Artikel kini ada `jenis` (artikel, aktiviti, halaman).
 
+- **Program (10/12/2026):** lapisan di atas course: Program, Course, Subject. Program menjadi sub tab di bawah Kuliah Haraki LMS (dropdown menu atas dan tab di `/lms/`, alamat `/lms/#/program/<slug>`). Satu course dalam satu program atau tiada. Diurus admin di panel; butiran di OPERASI A1o.
+
 ## 5. Skrin
 
 **Awam:** halaman utama (banner), senarai course, halaman course (senarai subject, ada pratonton), harga, daftar dan log masuk.

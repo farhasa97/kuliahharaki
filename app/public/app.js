@@ -93,7 +93,7 @@ async function pasangApp() {
 }
 
 // ---------- bingkai laman: bar atas dan footer sama dengan laman web, dihasilkan pelayan (/api/rangka) ----------
-let rangka = { kepala: '', kaki: '' };
+let rangka = { kepala: '', kaki: '', program: [] };
 let navAktif = 'lms';
 async function muatRangka() { try { rangka = await dapat('/api/rangka'); } catch { /* bingkai kosong jika gagal; kandungan tetap berfungsi */ } }
 function tandaNav() {
@@ -103,13 +103,14 @@ function tandaNav() {
   if (sasaran) { sasaran.classList.add('aktif'); sasaran.setAttribute('aria-current', 'page'); }
 }
 // aktif: 'kuliah' | 'lms' = halaman LMS; selain itu halaman akaun (Dashboard bila sudah log masuk). `band` menggantikan tajuk jalur.
-function halamanApp(aktif, isi, band) {
+// `tengah`: [label, href] pilihan untuk breadcrumb di antara Home dan tajuk (contoh halaman program).
+function halamanApp(aktif, isi, band, tengah) {
   const lms = aktif === 'kuliah' || aktif === 'lms' || !saya;
   navAktif = lms ? 'lms' : 'dashboard';
   const tajuk = band || (lms ? `${konfig.laman.nama} LMS` : 'Dashboard');
   document.title = `${tajuk} · ${konfig.laman.nama}`;
   return `${rangka.kepala}<div class="jalur"><div class="bekas"><h1>${h(tajuk)}</h1></div></div>
-    <nav class="crumb-s" aria-label="Breadcrumb"><div class="bekas"><a href="/">Home</a><i>&rsaquo;</i><span>${h(tajuk)}</span></div></nav>
+    <nav class="crumb-s" aria-label="Breadcrumb"><div class="bekas"><a href="/">Home</a><i>&rsaquo;</i>${tengah ? `<a href="${h(tengah[1])}">${h(tengah[0])}</a><i>&rsaquo;</i>` : ''}<span>${h(tajuk)}</span></div></nav>
     <div class="lms-isi"><div class="bekas">${isi}</div></div>${rangka.kaki}`;
 }
 
@@ -136,7 +137,7 @@ function ralatHalaman(e) {
 
 // ---------- Kuliah Haraki LMS: senarai siri dengan penapis (Guru, Harga) ----------
 const tapisLms = { guru: new Set(), harga: new Set(), cari: '', susun: 'baharu', paparan: 'senarai' };
-let siriLms = [];
+let siriLms = [], siriTab = []; // siriTab: siri dalam sub tab (program) yang sedang dibuka
 const gradKad = (i) => `gambar-kad g${(i % 6) + 1}`;
 const IKON_GRID = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1"/><rect x="9" y="9" width="5.5" height="5.5" rx="1"/></svg>';
 const IKON_SENARAI = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="2.4" rx="1"/><rect x="1.5" y="6.8" width="13" height="2.4" rx="1"/><rect x="1.5" y="11.1" width="13" height="2.4" rx="1"/></svg>';
@@ -147,7 +148,7 @@ const gambarSiri = (c, i, label = true) => `<div class="${gradKad(i)}"><span>${h
 
 function hasilLms() {
   const q = tapisLms.cari.trim().toLowerCase();
-  const l = siriLms.filter((c) => (!tapisLms.guru.size || tapisLms.guru.has(c.guru))
+  const l = siriTab.filter((c) => (!tapisLms.guru.size || tapisLms.guru.has(c.guru))
     && (!tapisLms.harga.size || tapisLms.harga.has(c.akses === 'percuma' ? 'percuma' : 'ahli'))
     && (!q || `${c.tajuk} ${c.huraian || ''} ${c.guru || ''}`.toLowerCase().includes(q)));
   const urut = { baharu: (a, b) => b.id - a.id, nama: (a, b) => a.tajuk.localeCompare(b.tajuk, 'ms'), popular: (a, b) => (b.bil_pelajar || 0) - (a.bil_pelajar || 0) || b.id - a.id }[tapisLms.susun];
@@ -169,16 +170,29 @@ function binaSenaraiLms() {
   const kotak = document.getElementById('senaraiLms');
   if (!kotak) return;
   kotak.className = `senarai-kuliah${tapisLms.paparan === 'grid' ? ' grid' : ''}`;
-  kotak.innerHTML = l.length ? l.map(barisKuliahLms).join('') : '<p class="kosong-lms">Tiada siri sepadan dengan penapis ini.</p>';
-  document.getElementById('bilLms').textContent = l.length === siriLms.length ? `Menunjukkan ${l.length} siri` : `Menunjukkan ${l.length} daripada ${siriLms.length} siri`;
+  kotak.innerHTML = l.length ? l.map(barisKuliahLms).join('') : `<p class="kosong-lms">${siriTab.length ? 'Tiada siri sepadan dengan penapis ini.' : 'Belum ada siri dalam program ini.'}</p>`;
+  document.getElementById('bilLms').textContent = l.length === siriTab.length ? `Menunjukkan ${l.length} siri` : `Menunjukkan ${l.length} daripada ${siriTab.length} siri`;
 }
 
-async function halamanKuliah() {
+// Sub tab: "Semua" dan setiap program (LMS 1, LMS 2, ...). Program dimuat bersama bar atas (/api/rangka).
+function tabProgram(prog) {
+  const l = rangka.program || [];
+  if (!l.length) return '';
+  const tab = (href, label, aktif) => `<a href="${href}"${aktif ? ' class="aktif" aria-current="page"' : ''}>${h(label)}</a>`;
+  return `<nav class="tab-program" aria-label="Program">${tab('#/', 'Semua', !prog)}${l.map((p) => tab(`#/program/${encodeURIComponent(p.slug)}`, p.tajuk, prog && prog.id === p.id)).join('')}</nav>
+    ${prog?.huraian ? `<p class="huraian-program">${h(prog.huraian)}</p>` : ''}`;
+}
+
+async function halamanKuliah(slugProgram) {
   siriLms = await dapat('/api/course');
-  const guru = [...new Set(siriLms.map((c) => c.guru).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ms'));
-  const bil = (f) => siriLms.filter(f).length;
+  const prog = slugProgram ? (rangka.program || []).find((p) => p.slug === slugProgram) : null;
+  if (slugProgram && !prog) { location.hash = '#/'; return; }
+  siriTab = prog ? siriLms.filter((c) => c.program_id === prog.id) : siriLms;
+  const guru = [...new Set(siriTab.map((c) => c.guru).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ms'));
+  const bil = (f) => siriTab.filter(f).length;
   const semak = (set, k) => (set.has(k) ? ' checked' : '');
-  akar.innerHTML = halamanApp('lms', `<div class="susun-lms"><div>
+  const tajukLms = `${konfig.laman.nama} LMS`;
+  akar.innerHTML = halamanApp('lms', `${tabProgram(prog)}<div class="susun-lms"><div>
       <div class="bar-alat"><div class="togol" role="group" aria-label="Paparan">
           <button type="button" data-act="paparan" data-nilai="grid" aria-label="Paparan grid" aria-pressed="${tapisLms.paparan === 'grid'}">${IKON_GRID}</button>
           <button type="button" data-act="paparan" data-nilai="senarai" aria-label="Paparan senarai" aria-pressed="${tapisLms.paparan !== 'grid'}">${IKON_SENARAI}</button></div>
@@ -192,7 +206,7 @@ async function halamanKuliah() {
       <label><span><input type="checkbox" data-tapis="harga" value="percuma"${semak(tapisLms.harga, 'percuma')}> Free</span><span>${bil((c) => c.akses === 'percuma')}</span></label>
       <label><span><input type="checkbox" data-tapis="harga" value="ahli"${semak(tapisLms.harga, 'ahli')}> Advance</span><span>${bil((c) => c.akses !== 'percuma')}</span></label>
       <div class="butang-penapis"><button type="button" data-act="terap-tapis">APPLY</button><button type="button" data-act="reset-tapis">RESET</button></div>
-    </aside></div>`);
+    </aside></div>`, prog ? prog.tajuk : undefined, prog ? [tajukLms, '#/'] : undefined);
   binaSenaraiLms();
 }
 
@@ -672,6 +686,7 @@ async function laluan() {
   if (saya?.golongan?.perluPilih && nama !== 'golongan' && nama !== 'masuk') { location.hash = '#/golongan'; return; }
   try {
     if (!nama) await halamanKuliah();
+    else if (nama === 'program' && nilai) await halamanKuliah(decodeURIComponent(nilai));
     else if (nama === 'dashboard') await dashboard(nilai === 'sijil' ? 'sijil' : 'saya');
     else if (nama === 'kuliah') { location.hash = '#/dashboard'; return; }
     else if (nama === 'course' && nilai) await halamanCourse(decodeURIComponent(nilai));

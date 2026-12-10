@@ -8,7 +8,7 @@ import { repoD1 } from '../src/repo.js';
 
 const proksi = await getPlatformProxy({ configPath: 'wrangler.toml', persist: false });
 const db = proksi.env.DB;
-const sql = ['migrations/0001_skema.sql', 'migrations/0002_video.sql', 'migrations/0003_kandungan.sql', 'migrations/0004_nota.sql', 'migrations/0005_tetapan.sql', 'migrations/0006_artikel.sql', 'migrations/0007_guru.sql', 'migrations/0008_artikel_gambar.sql', 'migrations/0009_soalan.sql', 'migrations/0010_golongan_pengguna_sijil.sql', 'migrations/0011_artikel_jenis.sql'].map((f) => readFileSync(f, 'utf8')).join(';').replace(/--[^\n]*/g, '');
+const sql = ['migrations/0001_skema.sql', 'migrations/0002_video.sql', 'migrations/0003_kandungan.sql', 'migrations/0004_nota.sql', 'migrations/0005_tetapan.sql', 'migrations/0006_artikel.sql', 'migrations/0007_guru.sql', 'migrations/0008_artikel_gambar.sql', 'migrations/0009_soalan.sql', 'migrations/0010_golongan_pengguna_sijil.sql', 'migrations/0011_artikel_jenis.sql', 'migrations/0012_program.sql'].map((f) => readFileSync(f, 'utf8')).join(';').replace(/--[^\n]*/g, '');
 await db.batch(sql.split(';').map((s) => s.trim()).filter(Boolean).map((s) => db.prepare(s)));
 const repo = repoD1(db);
 test.after(() => proksi.dispose());
@@ -429,4 +429,25 @@ test('senaraiCourse membawa bil_pelajar: pengguna berbeza yang pernah menamatkan
   const s2 = await repo.ciptaSubject(c.id, { tajuk: 'S2', video_id: 'bbbbbbbbbbb', status: 'terbit' }, 't');
   await repo.tandaSelesai(p1.id, s1.id, 't'); await repo.tandaSelesai(p1.id, s2.id, 't'); await repo.tandaSelesai(p2.id, s1.id, 't');
   assert.equal((await repo.senaraiCourse()).find((x) => x.id === c.id).bil_pelajar, 2);
+});
+
+test('program: 4 program asal disemai; cipta, susun, namakan semula; course dimasukkan dan dikira; padam', async () => {
+  const asal = await repo.senaraiProgram();
+  assert.deepEqual(asal.map((p) => p.tajuk), ['LMS 1 - Nizam Tarbiyyah PAS', 'LMS 2 - Pengajian Berkitab', 'LMS 3 - Seminar & Bengkel', 'LMS 4 - Ucapan Dasar Presiden PAS']);
+  assert.deepEqual(asal.map((p) => p.slug), ['nizam-tarbiyyah-pas', 'pengajian-berkitab', 'seminar-bengkel', 'ucapan-dasar-presiden-pas']);
+  assert.equal(await repo.slugProgramUnik('pengajian-berkitab'), 'pengajian-berkitab-2');
+  const baru = await repo.ciptaProgram({ tajuk: 'LMS 5 - Kuliah Maghrib', slug: 'kuliah-maghrib' }, 't');
+  assert.equal(baru.urutan, 5);
+  await repo.kemaskiniProgram(baru.id, { tajuk: 'LMS 0 - Kuliah Maghrib', urutan: 0, slug: 'cuba-ubah' }, 't2');
+  const susun = await repo.senaraiProgram();
+  assert.equal(susun[0].id, baru.id); assert.equal(susun[0].slug, 'kuliah-maghrib', 'slug tidak berubah');
+  const c = await repo.ciptaCourse({ tajuk: 'Prog', slug: 'prog-course', akses: 'percuma', status: 'terbit', program_id: baru.id }, 't');
+  assert.equal(c.program_id, baru.id);
+  assert.equal((await repo.senaraiProgram()).find((p) => p.id === baru.id).bil_course, 1);
+  assert.equal((await repo.senaraiCourse()).find((x) => x.id === c.id).program_id, baru.id);
+  assert.equal((await repo.kemaskiniCourse(c.id, { program_id: null }, 't3')).program_id, null);
+  const c2 = await repo.ciptaCourse({ tajuk: 'Tanpa', slug: 'tanpa-prog', akses: 'percuma', status: 'draf' }, 't');
+  assert.equal(c2.program_id, null);
+  await repo.padamProgram(baru.id);
+  assert.equal(await repo.programDariId(baru.id), null);
 });

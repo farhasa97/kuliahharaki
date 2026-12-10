@@ -95,7 +95,7 @@ try {
     await p.getByRole('heading', { name: /Menuntut ilmu tanpa terikat masa dan tempat/ }).waitFor();
     assert.deepEqual(await p.locator('.menu a:visible, .menu button:visible').allTextContents(), []); // telefon: menu tersembunyi di sebalik hamburger
     await p.locator('#menu-butang').click();
-    assert.deepEqual(await p.locator('#menu-nav a:visible').allTextContents(), ['Home', 'Kuliah Haraki LMS', 'Tentang Kami', 'Artikel', 'Aktiviti', 'Log masuk']);
+    assert.deepEqual(await p.locator('#menu-nav a:visible').allTextContents(), ['Home', 'Kuliah Haraki LMS', 'LMS 1 - Nizam Tarbiyyah PAS', 'LMS 2 - Pengajian Berkitab', 'LMS 3 - Seminar & Bengkel', 'LMS 4 - Ucapan Dasar Presiden PAS', 'Tentang Kami', 'Artikel', 'Aktiviti', 'Log masuk']);
     assert.equal(await p.locator('#menu-nav a.aktif').textContent(), 'Home');
     assert.deepEqual(await p.locator('.kad-stat-s b').allTextContents(), ['3', '5', '2']); // 3 siri, 5 kuliah terbit, 2 peserta (admin tidak dikira)
     const teks = await p.locator('body').innerText();
@@ -234,7 +234,7 @@ try {
     }
     await p.goto(B + '/lms/#/dashboard');
     await p.locator('#menu-butang').click();
-    assert.deepEqual(await p.locator('#menu-nav a:visible, #menu-nav button:visible').allTextContents(), ['Home', 'Kuliah Haraki LMS', 'Tentang Kami', 'Artikel', 'Aktiviti', 'Dashboard', 'Log keluar']);
+    assert.deepEqual(await p.locator('#menu-nav a:visible, #menu-nav button:visible').allTextContents(), ['Home', 'Kuliah Haraki LMS', 'LMS 1 - Nizam Tarbiyyah PAS', 'LMS 2 - Pengajian Berkitab', 'LMS 3 - Seminar & Bengkel', 'LMS 4 - Ucapan Dasar Presiden PAS', 'Tentang Kami', 'Artikel', 'Aktiviti', 'Dashboard', 'Log keluar']);
     assert.equal(await p.locator('#menu-nav a.aktif').textContent(), 'Dashboard');
     assert.equal(await p.locator('#menu-nav .vis-pelawat:visible').count(), 0);
     await p.locator('#menu-butang').click();

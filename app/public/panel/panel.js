@@ -14,6 +14,7 @@ const menuPanel = document.getElementById('menuPanel');
 
 // Ikon menu (gaya sama dengan menu pelajar)
 const IKON = {
+  program: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2.5" width="12" height="3.2" rx="1" stroke="currentColor" stroke-width="1.4"/><path d="M4 9h9M4 12.5h9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="2.6" cy="9" r=".8" fill="currentColor"/><circle cx="2.6" cy="12.5" r=".8" fill="currentColor"/></svg>',
   aktiviti: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.6" stroke="currentColor" stroke-width="1.5"/><circle cx="6" cy="7" r="1.3" stroke="currentColor" stroke-width="1.3"/><path d="m3 12 3.2-3 2.3 2 2-1.6L13 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   tentang: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6M8 5.2v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
   pengguna: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><circle cx="6.2" cy="7" r="1.6" stroke="currentColor" stroke-width="1.4"/><path d="M3.9 11.2c.4-1.2 1.2-1.8 2.3-1.8s1.9.6 2.3 1.8M10 6.5h2.2M10 9h2.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
@@ -32,7 +33,7 @@ const IKON = {
 // Menu pil di header. Item aktif ditanda ikut bahagian pertama hash.
 function binaMenu() {
   const item = PERANAN === 'admin'
-    ? [['course', '#/', 'Course'], ['kelulusan', '#/kelulusan', 'Kelulusan'], ['soalan', '#/soalan', 'Soal jawab'], ['pengguna', '#/pengguna', 'Pengguna'], ['guru', '#/guru', 'Pasukan'], ['kod', '#/kod', 'Kod golongan'], ['artikel', '#/artikel', 'Artikel'], ['aktiviti', '#/aktiviti', 'Aktiviti'], ['tentang', '#/tentang', 'Tentang Kami'], ['tetapan', '#/tetapan', 'Tetapan laman']]
+    ? [['course', '#/', 'Course'], ['program', '#/program', 'Program LMS'], ['kelulusan', '#/kelulusan', 'Kelulusan'], ['soalan', '#/soalan', 'Soal jawab'], ['pengguna', '#/pengguna', 'Pengguna'], ['guru', '#/guru', 'Pasukan'], ['kod', '#/kod', 'Kod golongan'], ['artikel', '#/artikel', 'Artikel'], ['aktiviti', '#/aktiviti', 'Aktiviti'], ['tentang', '#/tentang', 'Tentang Kami'], ['tetapan', '#/tetapan', 'Tetapan laman']]
     : [['course', '#/', 'Course saya'], ['soalan', '#/soalan', 'Soal jawab']];
   menuPanel.innerHTML = item.map(([k, href, label]) => `<a href="${href}" data-menu="${k}">${IKON[k]}<span>${label}</span>${k === 'kelulusan' ? '<span class="bil-pil" id="bilKelulusan" hidden></span>' : ''}${k === 'soalan' ? '<span class="bil-pil" id="bilSoalan" hidden></span>' : ''}</a>`).join('')
     + `<a href="/" data-menu="luar">${IKON.luar}<span>Laman pelajar</span></a>`;
@@ -40,7 +41,7 @@ function binaMenu() {
 }
 function tandaMenu() {
   const bahagian = (location.hash || '#/').slice(2).split('/')[0];
-  const aktif = ['kelulusan', 'soalan', 'pengguna', 'guru', 'kod', 'artikel', 'aktiviti', 'tentang', 'tetapan'].includes(bahagian) ? bahagian : 'course';
+  const aktif = ['program', 'kelulusan', 'soalan', 'pengguna', 'guru', 'kod', 'artikel', 'aktiviti', 'tentang', 'tetapan'].includes(bahagian) ? bahagian : 'course';
   menuPanel.querySelectorAll('a[data-menu]').forEach((a) => { if (a.dataset.menu === aktif) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
 }
 async function kemaskiniBilSoalan() {
@@ -65,6 +66,10 @@ const RALAT = {
   'tajuk-tidak-sah': 'Tajuk wajib diisi, maksimum 120 aksara.',
   'huraian-tidak-sah': 'Huraian maksimum 2000 aksara.',
   'urutan-tidak-sah': 'Urutan mesti nombor bulat 0 hingga 9999.',
+  'tajuk-program-tidak-sah': 'Tajuk program wajib diisi, maksimum 80 aksara.',
+  'huraian-program-tidak-sah': 'Huraian program maksimum 500 aksara.',
+  'program-tidak-sah': 'Program tidak dijumpai. Muat semula halaman dan pilih semula.',
+  'ada-course': 'Program ini masih ada course. Pindahkan course itu ke program lain dahulu (medan Program dalam borang course).',
   'video-tidak-sah': 'Pautan video tidak dikenali. Tampal pautan YouTube (https://youtu.be/...) atau pautan fail Google Drive (https://drive.google.com/file/d/.../view). Folder Drive tidak boleh.',
   'video-diperlukan': 'Subject yang diterbitkan mesti ada video (YouTube atau Google Drive). Tampal pautan, atau simpan sebagai draf.',
   'ada-subject': 'Course ini masih ada subject. Padam semua subject dahulu.',
@@ -169,7 +174,8 @@ const kotakCatatan = (x) => (x.catatan_semakan ? `<div class="catatan">Catatan a
 const kotakSemakan = (x) => (x.semakan ? '<div class="info">Ada perubahan menunggu kelulusan admin. Borang di bawah menunjukkan versi yang anda cadangkan.</div>' : '');
 
 async function senaraiCourse() {
-  const [senarai, q] = await Promise.all([api('GET', 'course'), ADMIN() ? api('GET', 'kelulusan').catch(() => null) : null]);
+  const [senarai, q, prog] = await Promise.all([api('GET', 'course'), ADMIN() ? api('GET', 'kelulusan').catch(() => null) : null, ADMIN() ? api('GET', 'program').catch(() => []) : []]);
+  const namaProg = new Map(prog.map((p) => [p.id, p.tajuk]));
   const bil = q ? q.course.length + q.subject.length + q.perubahan.length + q.nota.length : 0;
   app.innerHTML = `
     ${bil ? `<a class="info" style="display:block" href="#/kelulusan"><b>${bil}</b> item menunggu kelulusan. Semak sekarang &rarr;</a>` : ''}
@@ -177,14 +183,14 @@ async function senaraiCourse() {
     ${senarai.length ? senarai.map((c) => `
       <a class="kad" href="#/course/${c.id}">
         <div class="baris"><b>${h(c.tajuk)}</b> ${lencanaAkses(c.akses)} ${lencanaGolongan(c.golongan)} ${lencanaStatus(c.status)} ${c.ada_semakan ? '<span class="lencana pratonton">Perubahan menunggu</span>' : ''}</div>
-        <div class="kecil">${c.bil_subject_terbit} daripada ${c.bil_subject} subject diterbitkan${ADMIN() && c.guru_nama ? ` · Guru: ${h(c.guru_nama)}` : ''}</div>
+        <div class="kecil">${c.bil_subject_terbit} daripada ${c.bil_subject} subject diterbitkan${ADMIN() && c.guru_nama ? ` · Guru: ${h(c.guru_nama)}` : ''}${namaProg.get(c.program_id) ? ` · ${h(namaProg.get(c.program_id))}` : ''}</div>
       </a>`).join('') : '<div class="kad kosong">Belum ada course. Mula dengan <b>Tambah course</b>.</div>'}`;
 }
 
 async function borangCourse(id) {
   const c = id ? await api('GET', `course/${id}`) : { tajuk: '', huraian: '', akses: 'ahli', golongan: 'awam', status: 'draf', urutan: '', guru_emel: null, semakan: null };
   const v = { ...c, ...(c.semakan || {}) }; // guru menyunting versi cadangan jika ada
-  const guru = ADMIN() ? await api('GET', 'guru').catch(() => []) : [];
+  const [guru, prog] = ADMIN() ? await Promise.all([api('GET', 'guru').catch(() => []), api('GET', 'program').catch(() => [])]) : [[], []];
   app.innerHTML = `
     <p><a href="${id ? `#/course/${id}` : '#/'}">&larr; Kembali</a></p>
     <h1>${id ? 'Sunting course' : 'Course baru'}</h1>
@@ -208,6 +214,9 @@ async function borangCourse(id) {
       <label for="guru_emel">Guru</label>
       <select id="guru_emel" name="guru_emel"><option value="">Tiada (diurus admin)</option>${guru.map((g) => `<option value="${h(g.emel)}" ${g.emel === c.guru_emel ? 'selected' : ''}>${h(g.nama)} (${h(g.emel)})</option>`).join('')}</select>
       <div class="bantuan">Guru boleh menyunting course ini dan kuliahnya. Setiap penerbitan dan perubahan perlu kelulusan admin.</div>
+      <label for="program_id">Program (sub tab LMS)</label>
+      <select id="program_id" name="program_id"><option value="">Tiada (hanya di tab Semua)</option>${prog.map((p) => `<option value="${p.id}" ${p.id === c.program_id ? 'selected' : ''}>${h(p.tajuk)}</option>`).join('')}</select>
+      <div class="bantuan">Course dipaparkan di bawah sub tab program ini dan di tab Semua. Urus senarai program di menu <b>Program LMS</b>.</div>
       <label for="urutan">Urutan</label>
       <input type="number" id="urutan" name="urutan" min="0" max="9999" value="${h(c.urutan)}">
       <div class="bantuan">Nombor kecil dipaparkan dahulu. Biarkan kosong untuk letak di hujung.</div>` : ''}
@@ -436,6 +445,37 @@ async function halamanPengguna(halaman = 0) {
 
 // ---------- kod golongan (admin) ----------
 // Satu mekanisme sahaja: "had guna". Kosong = kod kongsi untuk satu kelas/kumpulan; 1 = kod peribadi sekali guna.
+// Program: sub tab di bawah Kuliah Haraki LMS (contoh LMS 1 - Nizam Tarbiyyah PAS). Course dimasukkan melalui borang course.
+async function halamanProgram() {
+  const senarai = await api('GET', 'program');
+  app.innerHTML = `
+    <p><a href="#/">&larr; Senarai course</a></p>
+    <h1>Program LMS</h1>
+    <div class="bantuan" style="margin-bottom:12px">Setiap program menjadi sub tab di bawah <b>Kuliah Haraki LMS</b> (menu atas dan halaman LMS). Untuk memasukkan course ke dalam program, buka course itu dan pilih <b>Program</b>. Nombor urutan kecil dipaparkan dahulu.</div>
+    <form class="kad" data-borang="program" novalidate>
+      <div class="ralat" hidden></div>
+      <label for="pt-baru">Tajuk program baru</label>
+      <input type="text" id="pt-baru" name="tajuk" maxlength="80" placeholder="contoh: LMS 5 - Kuliah Maghrib" required>
+      <label for="ph-baru">Huraian (pilihan, dipaparkan di atas senarai siri)</label>
+      <textarea id="ph-baru" name="huraian" maxlength="500" style="min-height:70px"></textarea>
+      <div class="tindakan"><button type="submit">Tambah program</button></div>
+    </form>
+    ${senarai.length ? senarai.map((p) => `
+    <form class="kad" id="prog-${p.id}" data-borang="program" data-id="${p.id}" novalidate>
+      <div class="ralat" hidden></div>
+      <div class="baris antara" style="margin:0"><b>${h(p.tajuk)}</b><span class="kecil">${p.bil_course} course</span></div>
+      <div class="kecil">Alamat: <a href="/lms/#/program/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">/lms/#/program/${h(p.slug)}</a></div>
+      <label for="pt-${p.id}">Tajuk</label>
+      <input type="text" id="pt-${p.id}" name="tajuk" maxlength="80" value="${h(p.tajuk)}" required>
+      <label for="ph-${p.id}">Huraian</label>
+      <textarea id="ph-${p.id}" name="huraian" maxlength="500" style="min-height:70px">${h(p.huraian)}</textarea>
+      <label for="pu-${p.id}">Urutan</label>
+      <input type="number" id="pu-${p.id}" name="urutan" min="0" max="9999" value="${h(p.urutan)}">
+      <div class="tindakan"><button type="submit">Simpan</button>
+        <button type="button" class="bahaya" data-act="padam-program" data-id="${p.id}" ${p.bil_course ? 'disabled title="Pindahkan course ke program lain dahulu"' : ''}>Padam</button></div>
+    </form>`).join('') : '<div class="kad kosong">Belum ada program. Tambah yang pertama di atas.</div>'}`;
+}
+
 async function halamanKod() {
   const senarai = await api('GET', 'kod');
   const statusKod = (k) => (!k.aktif ? '<span class="lencana draf">Dimatikan</span>'
@@ -821,10 +861,20 @@ const BORANG = {
     const urutan = String(d.get('urutan') ?? '').trim();
     const badan = { tajuk: d.get('tajuk'), huraian: d.get('huraian'), akses: d.get('akses'), golongan: d.get('golongan') || 'awam' };
     if (d.get('status')) badan.status = d.get('status'); // guru: tiada pilihan status bila course sudah terbit
-    if (ADMIN()) { badan.urutan = urutan === '' ? null : Number(urutan); badan.guru_emel = d.get('guru_emel') || ''; }
+    if (ADMIN()) { badan.urutan = urutan === '' ? null : Number(urutan); badan.guru_emel = d.get('guru_emel') || ''; badan.program_id = d.get('program_id') ? Number(d.get('program_id')) : null; }
     const id = b.dataset.id;
     const c = id ? await api('PUT', `course/${id}`, badan) : await api('POST', 'course', badan);
     pergi(`#/course/${c.id}`);
+  },
+  async program(b) {
+    const d = new FormData(b), id = b.dataset.id;
+    const urutan = String(d.get('urutan') ?? '').trim();
+    const badan = { tajuk: d.get('tajuk'), huraian: d.get('huraian') };
+    if (id) badan.urutan = urutan === '' ? null : Number(urutan);
+    if (id) await api('PUT', `program/${id}`, badan); else await api('POST', 'program', badan);
+    await halamanProgram();
+    const kad = id && document.getElementById('prog-' + id);
+    if (kad) { kad.insertAdjacentHTML('afterbegin', '<div class="info">Disimpan.</div>'); kad.scrollIntoView({ block: 'center' }); }
   },
   async kod(b) {
     const d = new FormData(b);
@@ -911,6 +961,7 @@ const TINDAKAN = {
     await laluan();
   },
   async 'aktif-kod'(el) { await api('PUT', `kod/${el.dataset.id}`, { aktif: el.dataset.aktif === '1' }); await laluan(); },
+  async 'padam-program'(el) { if (!confirm('Padam program ini? Sub tab akan hilang dari laman.')) return; await api('DELETE', `program/${el.dataset.id}`); await laluan(); },
   async 'padam-kod'(el) { if (!confirm('Padam kod ini?')) return; await api('DELETE', `kod/${el.dataset.id}`); await laluan(); },
   async 'salin-kod'(el) { try { await navigator.clipboard.writeText(el.dataset.kod); el.textContent = 'Disalin'; } catch { prompt('Salin kod ini:', el.dataset.kod); } },
   async 'pengguna-kod'(el) {
@@ -1032,6 +1083,7 @@ async function laluan() {
     else if (m[0] === 'guru') await halamanGuru();
     else if (m[0] === 'pengguna') await halamanPengguna(0);
     else if (m[0] === 'kod') await halamanKod();
+    else if (m[0] === 'program') await halamanProgram();
     else if (m[0] === 'artikel' && !m[1]) await senaraiArtikel('artikel');
     else if (m[0] === 'artikel' && m[1] === 'baru') await borangArtikel(null, 'artikel');
     else if (m[0] === 'artikel') await borangArtikel(m[1]);

@@ -17,8 +17,11 @@ const MAKS_SENARAI = 100;
 const keluarHtml = (isi, status = 200, kepala = {}) => new Response(isi, { status, headers: { ...HTML, 'x-content-type-options': 'nosniff', ...kepala } });
 const teksBiasa = (isi, jenis) => new Response(isi, { headers: { 'content-type': jenis + '; charset=utf-8', 'cache-control': 'public, max-age=900' } });
 
+// Program (sub tab LMS) dimuat bersama tetapan supaya bar atas setiap halaman boleh memaparkan dropdown.
 export async function muatLaman(repo) {
-  try { const g = gabungTetapan(await repo.semuaTetapan()); return { ...g.nilai, logo: urlLogo(g) }; } catch { return { ...LALAI, logo: null }; }
+  let program = [];
+  try { program = (await repo.senaraiProgram()).map(({ id, slug, tajuk, huraian }) => ({ id, slug, tajuk, huraian: huraian ?? null })); } catch { /* sebelum migrasi 0012 */ }
+  try { const g = gabungTetapan(await repo.semuaTetapan()); return { ...g.nilai, logo: urlLogo(g), program }; } catch { return { ...LALAI, logo: null, program }; }
 }
 
 const JENIS = {

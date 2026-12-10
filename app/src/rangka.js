@@ -23,7 +23,12 @@ export const kepalaHtml = (laman, aktif = '') => `<header class="kepala"><div cl
   <a class="logo" href="/"><span class="tanda">${laman.logo ? `<img src="${h(laman.logo)}" alt="">` : TANDA}</span><span>${h(laman.nama)}</span></a>
   <button class="menu-butang" id="menu-butang" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu-nav">${IKON_MENU}</button>
   <nav class="menu" id="menu-nav" aria-label="Menu utama">
-    ${NAV.map(([k, href, label]) => `<a href="${href}"${aktif === k ? ' class="aktif" aria-current="page"' : ''}>${label}</a>`).join('\n    ')}
+    ${NAV.map(([k, href, label]) => {
+    const pautan = `<a href="${href}"${aktif === k ? ' class="aktif" aria-current="page"' : ''}>${label}</a>`;
+    // Sub tab LMS (program): dropdown di desktop (hover atau fokus papan kekunci), senarai berinden dalam menu telefon.
+    if (k !== 'lms' || !laman.program?.length) return pautan;
+    return `<div class="nav-sub">${pautan}<div class="sub-menu">${laman.program.map((p) => `<a href="/lms/#/program/${encodeURIComponent(p.slug)}">${h(p.tajuk)}</a>`).join('')}</div></div>`;
+  }).join('\n    ')}
     <a class="vis-masuk${aktif === 'dashboard' ? ' aktif' : ''}" href="/lms/#/dashboard">Dashboard</a>
     <button class="vis-masuk" id="keluar" type="button">Log keluar</button>
     <a class="vis-pelawat" href="/lms/#/masuk">Log masuk</a>

@@ -3,6 +3,7 @@ export function repoPalsu() {
   const bayaran = new Map(), langganan = new Map(), pengguna = new Map(), sesi = new Map();
   const pesanan = new Map(), itemPesanan = new Map(), akses = new Map();
   const courses = new Map(), subjects = new Map(), progress = new Map(), notas = new Map(), tetapan = new Map(), artikel = new Map(), gurus = new Map(), semakan = new Map(), soalan = new Map(), kodD = new Map(), kodG = [], kodC = [], adminT = new Map(), sijilM = []; let idC = 1, idS = 1, idN = 1, idA = 1, idK = 1, idQ = 1, idKD = 1;
+  const programM = new Map(); let idP = 1;
   let idSeterusnya = 1;
   return {
     _bayaran: bayaran, _langganan: langganan, _pengguna: pengguna, _sesi: sesi, _pesanan: pesanan, _akses: akses, _course: courses, _subject: subjects, _progress: progress,
@@ -108,16 +109,39 @@ export function repoPalsu() {
     async ciptaCourse(c, masa) {
       const golongan = c.golongan || 'awam';
       const urutan = c.urutan ?? Math.max(0, ...[...courses.values()].map((x) => x.urutan)) + 1;
-      const baris = { id: idC++, tajuk: c.tajuk, slug: c.slug, huraian: c.huraian ?? null, akses: c.akses, status: c.status, urutan, guru_emel: c.guru_emel ?? null, catatan_semakan: null, golongan, dicipta_pada: masa, dikemas_kini_pada: masa };
+      const baris = { id: idC++, tajuk: c.tajuk, slug: c.slug, huraian: c.huraian ?? null, akses: c.akses, status: c.status, urutan, guru_emel: c.guru_emel ?? null, catatan_semakan: null, golongan, program_id: c.program_id ?? null, dicipta_pada: masa, dikemas_kini_pada: masa };
       courses.set(baris.id, baris);
       return baris;
     },
     async kemaskiniCourse(id, nilai, masa) {
       const c = courses.get(id);
-      for (const k of ['tajuk', 'huraian', 'akses', 'status', 'urutan', 'guru_emel', 'catatan_semakan', 'golongan']) if (k in nilai) c[k] = nilai[k];
+      for (const k of ['tajuk', 'huraian', 'akses', 'status', 'urutan', 'guru_emel', 'catatan_semakan', 'golongan', 'program_id']) if (k in nilai) c[k] = nilai[k];
       c.dikemas_kini_pada = masa;
       return c;
     },
+    async senaraiProgram() {
+      return [...programM.values()].sort((a, b) => a.urutan - b.urutan || a.id - b.id)
+        .map((p) => ({ ...p, bil_course: [...courses.values()].filter((c) => c.program_id === p.id).length }));
+    },
+    async programDariId(id) { return programM.get(id) ?? null; },
+    async slugProgramUnik(asas) {
+      const ada = (x) => [...programM.values()].some((p) => p.slug === x);
+      for (let n = 1; n <= 50; n++) { const calon = n === 1 ? asas : `${asas}-${n}`; if (!ada(calon)) return calon; }
+      return asas + '-x';
+    },
+    async ciptaProgram(p, masa) {
+      const urutan = p.urutan ?? Math.max(0, ...[...programM.values()].map((x) => x.urutan)) + 1;
+      const baris = { id: idP++, tajuk: p.tajuk, slug: p.slug, huraian: p.huraian ?? null, urutan, dicipta_pada: masa, dikemas_kini_pada: masa };
+      programM.set(baris.id, baris);
+      return baris;
+    },
+    async kemaskiniProgram(id, nilai, masa) {
+      const p = programM.get(id);
+      for (const k of ['tajuk', 'huraian', 'urutan']) if (k in nilai) p[k] = nilai[k];
+      p.dikemas_kini_pada = masa;
+      return p;
+    },
+    async padamProgram(id) { programM.delete(id); },
     async padamCourse(id) { courses.delete(id); for (const [k, s] of semakan) if (s.jenis === 'course' && s.sasaran_id === id) semakan.delete(k); },
     async bilanganSubject(courseId) { return [...subjects.values()].filter((s) => s.course_id === courseId).length; },
     async senaraiSubject(courseId, { termasukDraf = false } = {}) {

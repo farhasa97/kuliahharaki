@@ -97,6 +97,30 @@ export function sahkanCourse(m, { separa = false } = {}) {
   return { ok: true, nilai: n };
 }
 
+// Program (sub tab LMS): tajuk wajib (maksimum 80 aksara), huraian pilihan (maksimum 500), urutan pilihan.
+export function sahkanProgram(m, { separa = false } = {}) {
+  if (!objek(m)) return gagal('badan-tidak-sah');
+  const n = {};
+  if (!separa || ada(m, 'tajuk')) {
+    const t = pangkas(m.tajuk);
+    if (!t || t.length > 80) return gagal('tajuk-program-tidak-sah', 'tajuk');
+    n.tajuk = t;
+  }
+  if (ada(m, 'huraian')) {
+    if (m.huraian == null || m.huraian === '') n.huraian = null;
+    else if (typeof m.huraian !== 'string' || m.huraian.length > 500) return gagal('huraian-program-tidak-sah', 'huraian');
+    else n.huraian = m.huraian.trim();
+  }
+  const g = urutanUntuk(m, n);
+  return g || { ok: true, nilai: n };
+}
+
+// "LMS 1 - Nizam Tarbiyyah PAS" -> "nizam-tarbiyyah-pas": awalan nombor tab tidak dimasukkan dalam alamat.
+export const slugProgram = (tajuk) => {
+  const s = buatSlug(String(tajuk ?? '').replace(/^\s*lms\s*\d+\s*[-–:.]\s*/i, ''));
+  return s === 'course' ? 'program' : s;
+};
+
 export function sahkanSubject(m, { separa = false } = {}) {
   if (!objek(m)) return gagal('badan-tidak-sah');
   const n = {};

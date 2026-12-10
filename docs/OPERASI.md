@@ -290,6 +290,16 @@ Harga yang dipaparkan kepada pelajar datang dari `app/wrangler.toml`: `HARGA_TEK
 5. `SITE_URL` dalam `app/wrangler.toml` dipakai untuk canonical dan sitemap artikel.
 6. Alamat `workers.dev` akan menghantar pelawat ke `kuliahharaki.com` secara automatik, tetapi hanya selepas domain itu terbukti menghidangkan aplikasi ini (skrip dalam `app/public/index.html` membaca manifest domain dan menyemak namanya). Jika domain belum hidup, tiada apa berlaku. Webhook BCL dan API di `workers.dev` tidak diubah. Domain `https://kuliahharaki.com` ditulis terus dalam `index.html`; ubah di situ jika domain bertukar.
 
+### A1o. Program: sub tab di bawah Kuliah Haraki LMS (10/12/2026)
+
+Jalankan sekali di Cloudflare D1 (Console), selepas atau sebelum deploy: kandungan `app/migrations/0012_program.sql`. Ia mencipta jadual `program`, menambah lajur `course.program_id`, dan menyemai empat program asal (LMS 1 - Nizam Tarbiyyah PAS, LMS 2 - Pengajian Berkitab, LMS 3 - Seminar & Bengkel, LMS 4 - Ucapan Dasar Presiden PAS). Sebelum SQL dijalankan laman tetap berfungsi, cuma tiada sub tab.
+
+- Panel, menu **Program LMS** (admin sahaja): tambah, tukar nama, huraian dan urutan, padam. Program yang masih ada course tidak boleh dipadam.
+- Masukkan course ke program: buka course, **Sunting**, pilih **Program**. Satu course satu program; course tanpa program hanya di tab Semua.
+- Alamat program (slug) dicipta daripada tajuk tanpa awalan "LMS n -" dan tidak berubah bila tajuk ditukar, supaya pautan yang dikongsi kekal.
+- Laman: dropdown di bawah "Kuliah Haraki LMS" pada menu atas (senarai berinden di telefon), dan sub tab Semua / LMS 1 / ... di halaman LMS. Penapis Guru dan Harga berfungsi dalam setiap tab.
+- Guru tidak memilih program; admin yang menyusun course ke dalam program.
+
 ## B. Konsol admin
 
 Buka URL Worker dalam Chrome, tekan F12, tab Console, tampal baris pertama dengan `ADMIN_TOKEN` kau (dalam pelayar kau sendiri, bukan chat):

@@ -683,6 +683,60 @@ try {
     await v.close();
   });
 
+  await langkah('program LMS: 4 program asal, course dimasukkan ke LMS 2, sub tab menapis senarai, dropdown menu atas, program baru dinamakan semula dan dipadam', async () => {
+    const q = await ctx.newPage(); q.setDefaultTimeout(10_000);
+    q.on('pageerror', (e) => ralatHalaman.push('program: ' + e.message));
+    q.on('dialog', (d) => d.accept());
+    await q.goto(`${B}/panel/#/program`);
+    await q.locator('h1', { hasText: 'Program LMS' }).waitFor();
+    assert.deepEqual(await q.locator('form[data-id] .baris b').allTextContents(),
+      ['LMS 1 - Nizam Tarbiyyah PAS', 'LMS 2 - Pengajian Berkitab', 'LMS 3 - Seminar & Bengkel', 'LMS 4 - Ucapan Dasar Presiden PAS']);
+    // tambah, namakan semula, padam
+    await q.fill('#pt-baru', 'LMS 5 - Kuliah Maghrib');
+    await q.getByRole('button', { name: 'Tambah program' }).click();
+    const kad5 = q.locator('form[data-id]', { hasText: 'kuliah-maghrib' });
+    await kad5.waitFor();
+    await kad5.locator('input[name=tajuk]').fill('LMS 5 - Kuliah Subuh');
+    await kad5.getByRole('button', { name: 'Simpan' }).click();
+    await q.locator('form[data-id]', { hasText: 'kuliah-maghrib' }).getByText('Disimpan.').waitFor();
+    assert.equal(await q.locator('form[data-id]', { hasText: 'kuliah-maghrib' }).locator('.baris b').textContent(), 'LMS 5 - Kuliah Subuh');
+    if (SKRIN) await q.screenshot({ path: `${SKRIN}/20-program-panel.png`, fullPage: true });
+    await q.locator('form[data-id]', { hasText: 'kuliah-maghrib' }).getByRole('button', { name: 'Padam' }).click();
+    await q.waitForFunction(() => !document.body.textContent.includes('kuliah-maghrib'));
+    // masukkan course 1 ke LMS 2 melalui borang course
+    await q.goto(`${B}/panel/#/course/1/sunting`);
+    await q.selectOption('#program_id', { label: 'LMS 2 - Pengajian Berkitab' });
+    await q.getByRole('button', { name: 'Simpan' }).click();
+    await q.locator('h1', { hasText: 'Pengenalan Kuliah Haraki' }).waitFor();
+    await q.goto(`${B}/panel/#/program`);
+    await q.locator('form[data-id]', { hasText: 'pengajian-berkitab' }).getByText('1 course').waitFor();
+    assert.ok(await q.locator('form[data-id]', { hasText: 'pengajian-berkitab' }).getByRole('button', { name: 'Padam' }).isDisabled());
+    // laman LMS: sub tab
+    await q.goto(`${B}/lms/#/program/pengajian-berkitab`);
+    await q.locator('.tab-program a.aktif', { hasText: 'LMS 2 - Pengajian Berkitab' }).waitFor();
+    assert.deepEqual(await q.locator('.tab-program a').allTextContents(),
+      ['Semua', 'LMS 1 - Nizam Tarbiyyah PAS', 'LMS 2 - Pengajian Berkitab', 'LMS 3 - Seminar & Bengkel', 'LMS 4 - Ucapan Dasar Presiden PAS']);
+    assert.equal(await q.locator('.jalur h1').textContent(), 'LMS 2 - Pengajian Berkitab');
+    assert.deepEqual(await q.locator('#senaraiLms h3').allTextContents(), ['Pengenalan Kuliah Haraki']);
+    assert.ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'sub tab melimpah mendatar di telefon');
+    if (SKRIN) await q.screenshot({ path: `${SKRIN}/21-program-lms-telefon.png`, fullPage: true });
+    await q.locator('.tab-program a', { hasText: 'LMS 1 - Nizam Tarbiyyah PAS' }).click();
+    await q.getByText('Belum ada siri dalam program ini.').waitFor();
+    await q.locator('.tab-program a', { hasText: 'Semua' }).click();
+    await q.locator('#senaraiLms h3', { hasText: 'Pengenalan Kuliah Haraki' }).waitFor();
+    // menu atas desktop: dropdown muncul bila hover, klik membuka program
+    await q.setViewportSize({ width: 1280, height: 800 });
+    await q.goto(`${B}/tentang-kami`);
+    assert.ok(!(await q.locator('.sub-menu').isVisible()));
+    await q.locator('.nav-sub > a').hover();
+    await q.locator('.sub-menu a', { hasText: 'LMS 2 - Pengajian Berkitab' }).waitFor({ state: 'visible' });
+    if (SKRIN) await q.screenshot({ path: `${SKRIN}/22-program-dropdown.png` });
+    await q.locator('.sub-menu a', { hasText: 'LMS 2 - Pengajian Berkitab' }).click();
+    await q.locator('.tab-program a.aktif', { hasText: 'LMS 2 - Pengajian Berkitab' }).waitFor();
+    if (SKRIN) await q.screenshot({ path: `${SKRIN}/23-program-lms-desktop.png`, fullPage: true });
+    await q.close();
+  });
+
   await langkah('tiada ralat JavaScript sepanjang sesi admin', async () => {
     assert.deepEqual(ralatHalaman, []);
   });

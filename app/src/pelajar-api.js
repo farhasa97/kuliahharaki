@@ -23,7 +23,7 @@ async function konteks(req, env, repo, now) {
   return { pengguna, langganan, hari, peranan, golongan: golonganEfektif(pengguna, hari, peranan).golongan };
 }
 
-const courseAwam = (c, guru) => ({ id: c.id, slug: c.slug, tajuk: c.tajuk, huraian: c.huraian ?? null, akses: c.akses, golongan: c.golongan || 'awam', guru: (c.guru_emel && guru?.get(c.guru_emel)) || null });
+const courseAwam = (c, guru) => ({ id: c.id, program_id: c.program_id ?? null, slug: c.slug, tajuk: c.tajuk, huraian: c.huraian ?? null, akses: c.akses, golongan: c.golongan || 'awam', guru: (c.guru_emel && guru?.get(c.guru_emel)) || null });
 // Nama guru untuk paparan. Jadual guru mungkin belum wujud (migrasi 0007): pulangkan peta kosong.
 const petaGuru = async (repo) => { try { return new Map((await repo.senaraiGuru()).map((g) => [g.emel, g.nama])); } catch { return new Map(); } };
 

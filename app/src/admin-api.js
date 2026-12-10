@@ -7,7 +7,7 @@
 import { json } from './lib/http.js';
 import { bacaKuki, hashToken } from './lib/sesi.js';
 import { perananPenuh, adminEmel, senaraiAdmin } from './lib/peranan.js';
-import { sahkanCourse, sahkanSubject, buatSlug } from './lib/kandungan.js';
+import { sahkanCourse, sahkanSubject, sahkanProgram, slugProgram, buatSlug } from './lib/kandungan.js';
 import { sahkanArtikel, slugArtikel, MAKS_ISI, JENIS_ARTIKEL, SLUG_HALAMAN } from './lib/artikel.js';
 import { MAKS_LOGO, sahkanTetapan, gabungTetapan, jenisGambar, urlLogo, LALAI } from './lib/tetapan.js';
 import { sahkanJawapan } from './lib/soalan.js';
@@ -415,6 +415,44 @@ export async function adminApi(req, env, url, repo, now) {
     return json({ ralat: 'kaedah-tidak-disokong' }, 405);
   }
 
+  // ---------------- program: sub tab di bawah Kuliah Haraki LMS (admin) ----------------
+  if (sumber === 'program') {
+    if (bahagian.length === 1) {
+      if (req.method === 'GET') return json(await repo.senaraiProgram());
+      if (req.method === 'POST') {
+        const b = await bacaJson(req); if (b.gagal) return b.gagal;
+        const v = sahkanProgram(b.nilai); if (!v.ok) return ralatSah(v);
+        const slug = await repo.slugProgramUnik(slugProgram(v.nilai.tajuk));
+        return json(await repo.ciptaProgram({ ...v.nilai, slug }, masa), 201);
+      }
+      return json({ ralat: 'kaedah-tidak-disokong' }, 405);
+    }
+    if (!id) return json({ ralat: 'id-tidak-sah' }, 400);
+    const prog = await repo.programDariId(id);
+    if (!prog) return json({ ralat: 'tidak-dijumpai' }, 404);
+    if (req.method === 'PUT') {
+      const b = await bacaJson(req); if (b.gagal) return b.gagal;
+      const v = sahkanProgram(b.nilai, { separa: true }); if (!v.ok) return ralatSah(v);
+      return json(await repo.kemaskiniProgram(id, v.nilai, masa));
+    }
+    if (req.method === 'DELETE') {
+      const bil = (await repo.senaraiProgram()).find((p) => p.id === id)?.bil_course ?? 0;
+      if (bil > 0) return json({ ralat: 'ada-course' }, 409);
+      await repo.padamProgram(id);
+      return json({ ok: true });
+    }
+    return json({ ralat: 'kaedah-tidak-disokong' }, 405);
+  }
+
+  // Pilihan program pada course (admin sahaja): kosong = tiada program; selain itu mesti program yang wujud.
+  const programUntuk = async (badan) => {
+    const v = badan.program_id;
+    if (v == null || v === '') return { id: null };
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 1 || !(await repo.programDariId(n).catch(() => null))) return { gagal: json({ ralat: 'program-tidak-sah', medan: 'program_id' }, 400) };
+    return { id: n };
+  };
+
   // ---------------- course ----------------
   if (sumber === 'course') {
     if (bahagian.length === 1) {
@@ -431,6 +469,7 @@ export async function adminApi(req, env, url, repo, now) {
         if (admin) {
           const g = await guruUntuk(b.nilai); if (g.gagal) return g.gagal;
           guru_emel = g.emel;
+          if ('program_id' in b.nilai) { const p = await programUntuk(b.nilai); if (p.gagal) return p.gagal; v.nilai.program_id = p.id; }
         } else {
           if (v.nilai.status === 'terbit') return json({ ralat: 'perlu-kelulusan', medan: 'status' }, 403);
           delete v.nilai.urutan;
@@ -462,6 +501,7 @@ export async function adminApi(req, env, url, repo, now) {
         const v = sahkanCourse(b.nilai, { separa: true }); if (!v.ok) return ralatSah(v);
         if (admin) {
           if ('guru_emel' in b.nilai) { const g = await guruUntuk(b.nilai); if (g.gagal) return g.gagal; v.nilai.guru_emel = g.emel; }
+          if ('program_id' in b.nilai) { const p = await programUntuk(b.nilai); if (p.gagal) return p.gagal; v.nilai.program_id = p.id; }
           if (v.nilai.status === 'terbit') v.nilai.catatan_semakan = null;
           return json(await repo.kemaskiniCourse(id, v.nilai, masa));
         }

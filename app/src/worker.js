@@ -114,7 +114,7 @@ export async function handle(req, env, opts = {}) {
   if (p === '/api/rangka' && req.method === 'GET') {
     const laman = await muatLaman(repo);
     const aktif = url.searchParams.get('aktif') || '';
-    return json({ kepala: kepalaHtml(laman, KUNCI_NAV.has(aktif) ? aktif : ''), kaki: kakiHtml(laman) + waHtml(laman) }, 200, { 'cache-control': 'no-store' });
+    return json({ kepala: kepalaHtml(laman, KUNCI_NAV.has(aktif) ? aktif : ''), kaki: kakiHtml(laman) + waHtml(laman), program: laman.program || [] }, 200, { 'cache-control': 'no-store' });
   }
 
   if (p === '/' || p === '/tentang-kami' || p === '/artikel' || p.startsWith('/artikel/') || p === '/aktiviti' || p.startsWith('/aktiviti/') || p === '/sitemap.xml' || p === '/robots.txt') return halamanSitus(req, env, url, repo, now);

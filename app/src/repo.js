@@ -1,6 +1,6 @@
 // Semua akses D1 di satu tempat. Ujian memakai repo dalam memori dengan antara muka yang sama (test/repo-palsu.js).
 
-const KOLUM_COURSE = ['tajuk', 'huraian', 'akses', 'status', 'urutan', 'guru_emel', 'catatan_semakan', 'golongan'];
+const KOLUM_COURSE = ['tajuk', 'huraian', 'akses', 'status', 'urutan', 'guru_emel', 'catatan_semakan', 'golongan', 'program_id'];
 const KOLUM_ARTIKEL = ['slug', 'tajuk', 'ringkasan', 'meta_description', 'gambar', 'gambar_alt', 'isi', 'bil_perkataan', 'status', 'diterbit_pada'];
 const KOLUM_SUBJECT = ['tajuk', 'huraian', 'urutan', 'pratonton', 'status', 'video_id', 'tempoh_saat', 'catatan_semakan'];
 
@@ -126,21 +126,49 @@ export function repoD1(db) {
     async ciptaCourse(c, masa) {
       const r = await jalan(
         // Lajur golongan hanya ditulis bila bukan lalai, supaya mencipta course tetap berfungsi sebelum migrasi 0010 dijalankan.
-        `INSERT INTO course (tajuk, slug, huraian, akses, status, urutan, guru_emel, ${c.golongan && c.golongan !== 'awam' ? 'golongan, ' : ''}dicipta_pada, dikemas_kini_pada)
-         VALUES (?, ?, ?, ?, ?, COALESCE(?, (SELECT COALESCE(MAX(urutan), 0) + 1 FROM course)), ?, ${c.golongan && c.golongan !== 'awam' ? '?, ' : ''}?, ?)`,
-        ...[c.tajuk, c.slug, c.huraian ?? null, c.akses, c.status, c.urutan ?? null, c.guru_emel ?? null, ...(c.golongan && c.golongan !== 'awam' ? [c.golongan] : []), masa, masa]);
+        // Begitu juga program_id (migrasi 0012): hanya ditulis bila course dimasukkan ke dalam program.
+        `INSERT INTO course (tajuk, slug, huraian, akses, status, urutan, guru_emel, ${c.golongan && c.golongan !== 'awam' ? 'golongan, ' : ''}${c.program_id ? 'program_id, ' : ''}dicipta_pada, dikemas_kini_pada)
+         VALUES (?, ?, ?, ?, ?, COALESCE(?, (SELECT COALESCE(MAX(urutan), 0) + 1 FROM course)), ?, ${c.golongan && c.golongan !== 'awam' ? '?, ' : ''}${c.program_id ? '?, ' : ''}?, ?)`,
+        ...[c.tajuk, c.slug, c.huraian ?? null, c.akses, c.status, c.urutan ?? null, c.guru_emel ?? null, ...(c.golongan && c.golongan !== 'awam' ? [c.golongan] : []), ...(c.program_id ? [c.program_id] : []), masa, masa]);
       return satu('SELECT * FROM course WHERE id = ?', r.meta.last_row_id);
     },
     async kemaskiniCourse(id, nilai, masa) {
       let k = Object.keys(nilai).filter((x) => KOLUM_COURSE.includes(x));
       // Sebelum migrasi 0010 lajur golongan belum wujud: abaikan nilai lalai 'awam' supaya menyunting course tetap berfungsi.
-      if (nilai.golongan === 'awam' && k.includes('golongan')) {
+      // Begitu juga program_id sebelum migrasi 0012 (nilai null diabaikan; memilih program sebelum migrasi akan gagal seperti dijangka).
+      if ((nilai.golongan === 'awam' && k.includes('golongan')) || (nilai.program_id == null && k.includes('program_id'))) {
         const lama = await satu('SELECT * FROM course WHERE id = ?', id);
         if (lama && !('golongan' in lama)) k = k.filter((x) => x !== 'golongan');
+        if (lama && !('program_id' in lama)) k = k.filter((x) => x !== 'program_id');
       }
       if (k.length) await jalan(`UPDATE course SET ${k.map((x) => x + ' = ?').join(', ')}, dikemas_kini_pada = ? WHERE id = ?`, ...k.map((x) => nilai[x]), masa, id);
       return satu('SELECT * FROM course WHERE id = ?', id);
     },
+    // ---- program (sub tab LMS). Sebelum migrasi 0012 jadual tiada: senarai kosong, tiada sub tab. ----
+    async senaraiProgram() {
+      try {
+        return (await db.prepare(`SELECT p.*, (SELECT COUNT(*) FROM course c WHERE c.program_id = p.id) AS bil_course FROM program p ORDER BY p.urutan, p.id`).all()).results;
+      } catch { return []; }
+    },
+    programDariId: (id) => satu('SELECT * FROM program WHERE id = ?', id),
+    async slugProgramUnik(asas) {
+      for (let n = 1; n <= 50; n++) {
+        const calon = n === 1 ? asas : `${asas}-${n}`;
+        if (!(await satu('SELECT 1 AS x FROM program WHERE slug = ?', calon))) return calon;
+      }
+      return `${asas}-${Date.now().toString(36)}`;
+    },
+    async ciptaProgram(p, masa) {
+      const r = await jalan(`INSERT INTO program (tajuk, slug, huraian, urutan, dicipta_pada, dikemas_kini_pada)
+        VALUES (?, ?, ?, COALESCE(?, (SELECT COALESCE(MAX(urutan), 0) + 1 FROM program)), ?, ?)`, p.tajuk, p.slug, p.huraian ?? null, p.urutan ?? null, masa, masa);
+      return satu('SELECT * FROM program WHERE id = ?', r.meta.last_row_id);
+    },
+    async kemaskiniProgram(id, nilai, masa) {
+      const k = Object.keys(nilai).filter((x) => ['tajuk', 'huraian', 'urutan'].includes(x));
+      if (k.length) await jalan(`UPDATE program SET ${k.map((x) => x + ' = ?').join(', ')}, dikemas_kini_pada = ? WHERE id = ?`, ...k.map((x) => nilai[x]), masa, id);
+      return satu('SELECT * FROM program WHERE id = ?', id);
+    },
+    padamProgram: (id) => jalan('DELETE FROM program WHERE id = ?', id),
     padamCourse: (id) => db.batch([
       db.prepare(`DELETE FROM semakan WHERE jenis = 'course' AND sasaran_id = ?`).bind(id),
       db.prepare('DELETE FROM course WHERE id = ?').bind(id),
