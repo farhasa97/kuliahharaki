@@ -20,7 +20,13 @@ async function konteks(req, env, repo, now) {
   const hari = hariIni(now);
   const langganan = pengguna ? status(await repo.langganan(pengguna.emel), hari, tangguhHari(env)) : null;
   const peranan = pengguna ? await perananPenuh(env, repo, pengguna) : null;
-  return { pengguna, langganan, hari, peranan, golongan: golonganEfektif(pengguna, hari, peranan).golongan };
+  // Course golongan 'kod': admin dan guru nampak semua; pengguna lain hanya course daripada kod yang ditebus (masih aktif).
+  const semuaKod = peranan === 'admin' || peranan === 'guru';
+  let kodKursus = new Set();
+  if (pengguna && !semuaKod) { try { kodKursus = new Set(await repo.aksesCourse(pengguna.id, hari)); } catch { /* migrasi 0013 belum dijalankan */ } }
+  const golongan = golonganEfektif(pengguna, hari, peranan).golongan;
+  const adaKod = (c) => semuaKod || kodKursus.has(c.id);
+  return { pengguna, langganan, hari, peranan, golongan, adaKod, lihat: (c) => keterlihatan(c.golongan, golongan, adaKod(c)) === 'nampak' };
 }
 
 const courseAwam = (c, guru) => ({ id: c.id, program_id: c.program_id ?? null, slug: c.slug, tajuk: c.tajuk, huraian: c.huraian ?? null, akses: c.akses, golongan: c.golongan || 'awam', guru: (c.guru_emel && guru?.get(c.guru_emel)) || null });
@@ -44,19 +50,19 @@ export async function pelajarApi(req, env, url, repo, now) {
   if (bahagian[0] === 'course' && bahagian.length === 1 && req.method === 'GET') {
     const selesai = logMasuk ? new Map((await repo.kiraanSelesai(k.pengguna.id)).map((r) => [r.course_id, r.bil])) : null;
     const guru = await petaGuru(repo);
-    const kursus = (await repo.senaraiCourse()).filter((c) => c.bil_subject_terbit > 0 && keterlihatan(c.golongan, k.golongan) !== 'sembunyi');
+    const kursus = (await repo.senaraiCourse()).filter((c) => c.bil_subject_terbit > 0 && k.lihat(c));
     const subjek = await Promise.all(kursus.map((c) => repo.senaraiSubject(c.id)));
-    const senarai = kursus.map((c, i) => ({ ...courseAwam(c, guru), terkunci_golongan: keterlihatan(c.golongan, k.golongan) === 'berkunci', bil_subject: c.bil_subject_terbit,
+    const senarai = kursus.map((c, i) => ({ ...courseAwam(c, guru), bil_subject: c.bil_subject_terbit,
       bil_pelajar: c.bil_pelajar ?? 0, thumb: urlThumb(thumbAwam(c, subjek[i], k.hari)), selesai: selesai ? (selesai.get(c.id) ?? 0) : null }));
     return json(senarai);
   }
 
   if (bahagian[0] === 'course' && bahagian.length === 2 && req.method === 'GET') {
     const c = await repo.courseDariSlug(decodeURIComponent(bahagian[1]));
-    if (!c || c.status !== 'terbit' || keterlihatan(c.golongan, k.golongan) === 'sembunyi') return json({ ralat: 'tidak-dijumpai' }, 404);
+    if (!c || c.status !== 'terbit' || !k.lihat(c)) return json({ ralat: 'tidak-dijumpai' }, 404);
     const selesai = new Set(logMasuk ? await repo.subjectSelesai(k.pengguna.id) : []);
     const subject = (await repo.senaraiSubject(c.id)).map((s) =>
-      subjectRingkas(s, keputusanSubject({ course: c, subject: s, langganan: k.langganan, hari: k.hari, logMasuk, golongan: k.golongan }), selesai.has(s.id)));
+      subjectRingkas(s, keputusanSubject({ course: c, subject: s, langganan: k.langganan, hari: k.hari, logMasuk, golongan: k.golongan, adaKod: k.adaKod(c) }), selesai.has(s.id)));
     let sijil = null;
     if (logMasuk) { try { const x = await repo.sijilPengguna(k.pengguna.id, c.id); if (x) sijil = { kod: x.kod }; } catch { /* jadual sijil belum wujud */ } }
     return json({ course: courseAwam(c, await petaGuru(repo)), subject, log_masuk: logMasuk, sijil });
@@ -68,7 +74,7 @@ export async function pelajarApi(req, env, url, repo, now) {
     if (asal && asal !== url.origin) return json({ ralat: 'asal-tidak-dibenarkan' }, 403);
     if (!logMasuk) return json({ ralat: 'belum-log-masuk' }, 401);
     const c = await repo.courseDariSlug(decodeURIComponent(bahagian[1]));
-    if (!c || c.status !== 'terbit' || keterlihatan(c.golongan, k.golongan) === 'sembunyi') return json({ ralat: 'tidak-dijumpai' }, 404);
+    if (!c || c.status !== 'terbit' || !k.lihat(c)) return json({ ralat: 'tidak-dijumpai' }, 404);
     const ada = await repo.sijilPengguna(k.pengguna.id, c.id);
     if (ada) return json({ kod: ada.kod, nama: ada.nama });
     const subject = await repo.senaraiSubject(c.id);
@@ -93,8 +99,8 @@ export async function pelajarApi(req, env, url, repo, now) {
 
   if (bahagian[0] === 'subject' && bahagian.length === 2 && req.method === 'GET') {
     const t = await subjectTerbit(repo, idDari(bahagian[1]));
-    if (!t || keterlihatan(t.c.golongan, k.golongan) === 'sembunyi') return json({ ralat: 'tidak-dijumpai' }, 404);
-    const keputusan = keputusanSubject({ course: t.c, subject: t.s, langganan: k.langganan, hari: k.hari, logMasuk, golongan: k.golongan });
+    if (!t || !k.lihat(t.c)) return json({ ralat: 'tidak-dijumpai' }, 404);
+    const keputusan = keputusanSubject({ course: t.c, subject: t.s, langganan: k.langganan, hari: k.hari, logMasuk, golongan: k.golongan, adaKod: k.adaKod(t.c) });
     const selesai = logMasuk && (await repo.subjectSelesai(k.pengguna.id)).includes(t.s.id);
     const adik = await repo.senaraiSubject(t.c.id);
     const i = adik.findIndex((x) => x.id === t.s.id);
@@ -126,9 +132,9 @@ export async function pelajarApi(req, env, url, repo, now) {
     if (asal && asal !== url.origin) return json({ ralat: 'asal-tidak-dibenarkan' }, 403);
     if (!logMasuk) return json({ ralat: 'belum-log-masuk' }, 401);
     const t = await subjectTerbit(repo, idDari(bahagian[1]));
-    if (!t || keterlihatan(t.c.golongan, k.golongan) === 'sembunyi') return json({ ralat: 'tidak-dijumpai' }, 404); // tersembunyi = tidak wujud baginya
+    if (!t || !k.lihat(t.c)) return json({ ralat: 'tidak-dijumpai' }, 404); // tersembunyi = tidak wujud baginya
     // Tidak boleh menanda selesai subject yang tidak boleh ditonton.
-    if (!keputusanSubject({ course: t.c, subject: t.s, langganan: k.langganan, hari: k.hari, logMasuk, golongan: k.golongan }).akses) return json({ ralat: 'tiada-akses' }, 403);
+    if (!keputusanSubject({ course: t.c, subject: t.s, langganan: k.langganan, hari: k.hari, logMasuk, golongan: k.golongan, adaKod: k.adaKod(t.c) }).akses) return json({ ralat: 'tiada-akses' }, 403);
     await repo.tandaSelesai(k.pengguna.id, t.s.id, new Date(now).toISOString());
     return json({ ok: true, selesai: true });
   }
@@ -155,6 +161,17 @@ export async function pelajarApi(req, env, url, repo, now) {
     if ((await repo.bilCubaanKod(p.id, sejamLalu)) >= 5) return json({ ralat: 'terlalu-banyak-cubaan' }, 429);
     const kod = await repo.kodDariTeks(teks);
     if (!kodBolehGuna(kod, k.hari)) { await repo.catatCubaanKod(p.id, masa); return json({ ralat: 'kod-tidak-sah', medan: 'kod' }, 400); }
+    // Kod course: buka course tertentu; golongan pengguna tidak berubah.
+    if (kod.golongan === 'kursus') {
+      const tamatK = tamatSelepasTebus(kod, {}, k.hari);
+      let ok;
+      try { ok = await repo.tebusKodKursus(kod.id, p.id, tamatK, masa, k.hari); } catch { return json({ ralat: 'belum-sedia' }, 503); }
+      if (!ok) { await repo.catatCubaanKod(p.id, masa); return json({ ralat: 'kod-tidak-sah', medan: 'kod' }, 400); }
+      const ids = new Set(await repo.kursusKod(kod.id));
+      const kursus = (await repo.senaraiCourse()).filter((c) => ids.has(c.id)).map((c) => ({ slug: c.slug, tajuk: c.tajuk }));
+      const g = semasa.golongan;
+      return json({ golongan: g, label: LABEL[g], tamat: semasa.tamat, kursus, kursus_tamat: tamatK });
+    }
     // Tiada turun taraf sendiri: ahli organisasi yang aktif tidak boleh menukar kepada pelajar dengan kod.
     if (semasa.golongan === 'ahli' && kod.golongan === 'pelajar') return json({ ralat: 'turun-taraf-admin' }, 409);
     const tamat = tamatSelepasTebus(kod, { golongan: semasa.golongan, golongan_tamat: semasa.tamat }, k.hari);
@@ -168,8 +185,8 @@ export async function pelajarApi(req, env, url, repo, now) {
     if (asal && asal !== url.origin) return json({ ralat: 'asal-tidak-dibenarkan' }, 403);
     if (!logMasuk) return json({ ralat: 'belum-log-masuk' }, 401);
     const t = await subjectTerbit(repo, idDari(bahagian[1]));
-    if (!t || keterlihatan(t.c.golongan, k.golongan) === 'sembunyi') return json({ ralat: 'tidak-dijumpai' }, 404); // tersembunyi = tidak wujud baginya
-    if (!keputusanSubject({ course: t.c, subject: t.s, langganan: k.langganan, hari: k.hari, logMasuk, golongan: k.golongan }).akses) return json({ ralat: 'tiada-akses' }, 403);
+    if (!t || !k.lihat(t.c)) return json({ ralat: 'tidak-dijumpai' }, 404); // tersembunyi = tidak wujud baginya
+    if (!keputusanSubject({ course: t.c, subject: t.s, langganan: k.langganan, hari: k.hari, logMasuk, golongan: k.golongan, adaKod: k.adaKod(t.c) }).akses) return json({ ralat: 'tiada-akses' }, 403);
     if (!(req.headers.get('content-type') || '').includes('application/json')) return json({ ralat: 'JSON sahaja' }, 415);
     let b; try { b = JSON.parse(await req.text()); } catch { return json({ ralat: 'JSON tidak sah' }, 400); }
     const v = sahkanSoalan(b?.teks); if (!v.ok) return json({ ralat: v.sebab, medan: 'teks' }, 400);
@@ -194,8 +211,8 @@ export async function pelajarApi(req, env, url, repo, now) {
   if (bahagian[0] === 'nota' && bahagian.length === 2 && req.method === 'GET') {
     const n = await repo.notaDariId(idDari(bahagian[1]));
     const t = n && (n.status ?? 'terbit') === 'terbit' && await subjectTerbit(repo, n.subject_id); // nota menunggu kelulusan = tiada
-    if (!t || keterlihatan(t.c.golongan, k.golongan) === 'sembunyi') return json({ ralat: 'tidak-dijumpai' }, 404); // tersembunyi = tidak wujud baginya
-    const keputusan = keputusanSubject({ course: t.c, subject: t.s, langganan: k.langganan, hari: k.hari, logMasuk, golongan: k.golongan });
+    if (!t || !k.lihat(t.c)) return json({ ralat: 'tidak-dijumpai' }, 404); // tersembunyi = tidak wujud baginya
+    const keputusan = keputusanSubject({ course: t.c, subject: t.s, langganan: k.langganan, hari: k.hari, logMasuk, golongan: k.golongan, adaKod: k.adaKod(t.c) });
     if (!logMasuk) return json({ ralat: 'belum-log-masuk' }, 401);
     if (!keputusan.akses) return json({ ralat: 'tiada-akses' }, 403);
     if (!env.NOTA) return json({ ralat: 'r2-belum-sedia' }, 503);

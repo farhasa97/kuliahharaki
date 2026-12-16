@@ -8,7 +8,7 @@ import { repoD1 } from '../src/repo.js';
 
 const proksi = await getPlatformProxy({ configPath: 'wrangler.toml', persist: false });
 const db = proksi.env.DB;
-const sql = ['migrations/0001_skema.sql', 'migrations/0002_video.sql', 'migrations/0003_kandungan.sql', 'migrations/0004_nota.sql', 'migrations/0005_tetapan.sql', 'migrations/0006_artikel.sql', 'migrations/0007_guru.sql', 'migrations/0008_artikel_gambar.sql', 'migrations/0009_soalan.sql', 'migrations/0010_golongan_pengguna_sijil.sql', 'migrations/0011_artikel_jenis.sql', 'migrations/0012_program.sql'].map((f) => readFileSync(f, 'utf8')).join(';').replace(/--[^\n]*/g, '');
+const sql = ['migrations/0001_skema.sql', 'migrations/0002_video.sql', 'migrations/0003_kandungan.sql', 'migrations/0004_nota.sql', 'migrations/0005_tetapan.sql', 'migrations/0006_artikel.sql', 'migrations/0007_guru.sql', 'migrations/0008_artikel_gambar.sql', 'migrations/0009_soalan.sql', 'migrations/0010_golongan_pengguna_sijil.sql', 'migrations/0011_artikel_jenis.sql', 'migrations/0012_program.sql', 'migrations/0013_kod_course.sql'].map((f) => readFileSync(f, 'utf8')).join(';').replace(/--[^\n]*/g, '');
 await db.batch(sql.split(';').map((s) => s.trim()).filter(Boolean).map((s) => db.prepare(s)));
 const repo = repoD1(db);
 test.after(() => proksi.dispose());
@@ -450,4 +450,40 @@ test('program: 4 program asal disemai; cipta, susun, namakan semula; course dima
   assert.equal(c2.program_id, null);
   await repo.padamProgram(baru.id);
   assert.equal(await repo.programDariId(baru.id), null);
+});
+
+test('kod course: tebus atomik membuka course kod sahaja; penuh tiada kesan; lanjut ambil tarikh lewat; kekal menang; padam kod tanpa guna', async () => {
+  const p1 = await repo.simpanPengguna({ emel: 'kc1@x.my', sub: 'kc1', nama: 'KC1' }, 't');
+  const p2 = await repo.simpanPengguna({ emel: 'kc2@x.my', sub: 'kc2', nama: 'KC2' }, 't');
+  await repo.tetapkanGolongan(p2.id, 'pelajar', null);
+  const a = await repo.ciptaCourse({ tajuk: 'Tanfiz 1', slug: 'tanfiz-1-kc', akses: 'ahli', status: 'terbit', golongan: 'kod' }, 't');
+  const b = await repo.ciptaCourse({ tajuk: 'Tanfiz 2', slug: 'tanfiz-2-kc', akses: 'ahli', status: 'terbit', golongan: 'kod' }, 't');
+  const k = await repo.ciptaKod({ kod: 'TANFIZAB', golongan: 'kursus', bulan_akses: 1, had_guna: 1, kursus: [a.id, b.id] }, 't');
+  assert.deepEqual((await repo.kursusKod(k.id)).sort(), [a.id, b.id].sort());
+  assert.equal(await repo.tebusKodKursus(k.id, p1.id, '2026-12-08', 'T1', '2026-11-08'), true);
+  assert.equal(await repo.tebusKodKursus(k.id, p2.id, '2026-12-08', 'T2', '2026-11-08'), false); // penuh
+  assert.deepEqual((await repo.aksesCourse(p1.id, '2026-11-08')).sort(), [a.id, b.id].sort());
+  assert.deepEqual(await repo.aksesCourse(p2.id, '2026-11-08'), []);
+  const u1 = await db.prepare('SELECT golongan, kod_id FROM pengguna WHERE id = ?').bind(p1.id).first();
+  assert.deepEqual(u1, { golongan: 'awam', kod_id: k.id }); // belum memilih menjadi awam
+  assert.equal((await db.prepare('SELECT golongan FROM pengguna WHERE id = ?').bind(p2.id).first()).golongan, 'pelajar');
+  assert.deepEqual(await repo.aksesCourse(p1.id, '2026-12-09'), []); // tamat
+  // kod kedua (kongsi, 3 bulan) untuk course a: tarikh lebih lewat menang; kod kekal menang atas semua
+  const k2 = await repo.ciptaKod({ kod: 'TANFIZA3', golongan: 'kursus', bulan_akses: 3, kursus: [a.id] }, 't');
+  assert.equal(await repo.tebusKodKursus(k2.id, p1.id, '2027-02-08', 'T3', '2026-11-08'), true);
+  assert.equal(await repo.tebusKodKursus(k2.id, p2.id, '2027-02-08', 'T4', '2026-11-08'), true);
+  const k3 = await repo.ciptaKod({ kod: 'TANFIZAK', golongan: 'kursus', bulan_akses: null, kursus: [a.id] }, 't');
+  assert.equal(await repo.tebusKodKursus(k3.id, p2.id, null, 'T5', '2026-11-08'), true);
+  assert.equal(await repo.tebusKodKursus(k2.id, p2.id, '2027-02-08', 'T6', '2026-11-08'), true);
+  const s1 = await repo.senaraiAksesCourse(p1.id);
+  assert.deepEqual(s1.map((x) => [x.tajuk, x.tamat]), [['Tanfiz 1', '2027-02-08'], ['Tanfiz 2', '2026-12-08']]);
+  assert.deepEqual((await repo.senaraiAksesCourse(p2.id)).map((x) => [x.tajuk, x.tamat]), [['Tanfiz 1', null]]);
+  assert.equal((await repo.kodDariId(k2.id)).bil_guna, 3);
+  await repo.padamAksesCourse(p2.id, a.id);
+  assert.deepEqual(await repo.aksesCourse(p2.id, '2026-11-08'), []);
+  // padam kod tanpa guna juga memadam pemetaan course
+  const k4 = await repo.ciptaKod({ kod: 'TANFIZXX', golongan: 'kursus', kursus: [b.id] }, 't');
+  await repo.padamKod(k4.id);
+  assert.equal(await repo.kodDariId(k4.id), null);
+  assert.ok(!(await repo.petaKodCourse()).some((r) => r.kod_id === k4.id));
 });

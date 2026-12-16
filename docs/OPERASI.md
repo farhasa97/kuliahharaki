@@ -318,6 +318,19 @@ Tiada SQL. Panel, menu **Tetapan**.
 - Saranan: 10 hingga 20 saat, 1280x720, tanpa audio, H.264 (MP4) untuk keserasian terbaik.
 - Kosongkan kotak video untuk kembali ke gambar.
 
+### A1r. Kod untuk course tertentu (16/12/2026)
+
+SQL: jalankan sekali di Cloudflare D1 (Console) kandungan `app/migrations/0013_kod_course.sql` (dua jadual baru: `kod_course`, `akses_course`). Sebelum SQL dijalankan, laman tetap berfungsi tetapi kod course tidak boleh dicipta.
+
+- Course: **Sunting**, "Siapa boleh lihat" = **Pemegang kod course ini sahaja**. Course ini tidak muncul kepada sesiapa kecuali pemegang kod, admin dan guru.
+- Panel, menu **Kod golongan**: Golongan = **Course tertentu sahaja**, tanda course yang dibuka (boleh lebih daripada satu), pilih tempoh, had guna, kod sendiri.
+- Pengguna masukkan kod di **Akaun** (atau skrin "Anda siapa?"). Golongan mereka tidak berubah. Course khas disenaraikan di Akaun dengan tarikh tamat.
+- Pemegang kod nampak silibus. Course berbayar masih perlu langganan Advance untuk menonton.
+- Kod kedua untuk course yang sama melanjutkan tarikh (tarikh lebih lewat diambil; kekal menang).
+- Tarik balik: Panel, **Pengguna**, **Urus**, senarai "Course khas", butang **Tarik balik**.
+- Perubahan sekali: orang awam kini tidak nampak course golongan Pelajar / Ahli langsung (dulu kad berkunci "perlu kod").
+- Program: sub tab dan menu Program masih dipapar kepada semua. Jika satu program hanya berisi course kod, orang awam nampak tab kosong.
+
 ## B. Konsol admin
 
 Buka URL Worker dalam Chrome, tekan F12, tab Console, tampal baris pertama dengan `ADMIN_TOKEN` kau (dalam pelayar kau sendiri, bukan chat):

@@ -22,12 +22,11 @@ export function golonganEfektif(pengguna, hari, peranan) {
 
 // Kandungan untuk golongan `gCourse` dilihat oleh pengguna golongan `gPengguna`:
 //   'nampak'    = boleh dilihat (paywall langganan masih terpakai)
-//   'berkunci'  = orang awam nampak tetapi terkunci (dorongan memasukkan kod)
-//   'sembunyi'  = pelajar tidak nampak kandungan ahli organisasi sama sekali
-export function keterlihatan(gCourse, gPengguna) {
-  const c = tahap(gCourse || 'awam'), p = tahap(gPengguna);
-  if (c <= p) return 'nampak';
-  return p === 0 ? 'berkunci' : 'sembunyi';
+//   'sembunyi'  = tidak muncul langsung (orang awam tidak nampak course pelajar / ahli; pelajar tidak nampak course ahli)
+// Course golongan 'kod' hanya untuk pemegang kod course itu (`adaKod`), atau admin / guru.
+export function keterlihatan(gCourse, gPengguna, adaKod = false) {
+  if (gCourse === 'kod') return adaKod ? 'nampak' : 'sembunyi';
+  return tahap(gCourse || 'awam') <= tahap(gPengguna) ? 'nampak' : 'sembunyi';
 }
 
 // Kod: huruf besar dan nombor sahaja (ruang dan sempang dibuang semasa menyemak).
@@ -44,7 +43,13 @@ export const paparKod = (k) => (k.length === 8 && [...k].every((c) => ABJAD.incl
 export function sahkanKodBaru(b) {
   if (!b || typeof b !== 'object') return { ok: false, sebab: 'badan-tidak-sah' };
   const gagal = (sebab, medan) => ({ ok: false, sebab, medan });
-  if (b.golongan !== 'pelajar' && b.golongan !== 'ahli') return gagal('golongan-tidak-sah', 'golongan');
+  if (!['pelajar', 'ahli', 'kursus'].includes(b.golongan)) return gagal('golongan-tidak-sah', 'golongan');
+  // Kod course: satu atau lebih course (id) yang dibuka. Kewujudan course disemak oleh pemanggil.
+  let kursus = null;
+  if (b.golongan === 'kursus') {
+    kursus = [...new Set((Array.isArray(b.kursus) ? b.kursus : []).map(Number))];
+    if (!kursus.length || kursus.length > 50 || kursus.some((x) => !Number.isInteger(x) || x < 1)) return gagal('kursus-tidak-sah', 'kursus');
+  }
   const label = String(b.label ?? '').trim();
   if (label.length > 60) return gagal('label-tidak-sah', 'label');
   const bulan = b.bulan_akses === null || b.bulan_akses === '' || b.bulan_akses === 0 ? null : Number(b.bulan_akses ?? 1);
@@ -61,7 +66,7 @@ export function sahkanKodBaru(b) {
     if (kod.length < 4 || kod.length > 20) return gagal('kod-tidak-sah', 'kod');
     if (bilangan !== 1) return gagal('kod-satu-sahaja', 'kod');
   }
-  return { ok: true, nilai: { golongan: b.golongan, label, bulan_akses: bulan, had_guna: had, tamat_pada: tamat, bilangan, kod } };
+  return { ok: true, nilai: { golongan: b.golongan, label, bulan_akses: bulan, had_guna: had, tamat_pada: tamat, bilangan, kod, ...(kursus ? { kursus } : {}) } };
 }
 
 // Boleh kod ini ditebus sekarang? (tanpa I/O; jumlah guna disemak semula secara atomik dalam repo)

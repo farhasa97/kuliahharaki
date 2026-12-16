@@ -39,7 +39,9 @@ async function sedia() {
 }
 
 test('lib: keterlihatan, golongan efektif (tamat, admin), kod normal dan rawak, tarikh tamat selepas tebus', () => {
-  assert.deepEqual(['awam', 'pelajar', 'ahli'].map((c) => keterlihatan(c, 'awam')), ['nampak', 'berkunci', 'berkunci']);
+  assert.deepEqual(['awam', 'pelajar', 'ahli'].map((c) => keterlihatan(c, 'awam')), ['nampak', 'sembunyi', 'sembunyi']);
+  assert.deepEqual(['awam', 'pelajar', 'ahli'].map((g) => keterlihatan('kod', g)), ['sembunyi', 'sembunyi', 'sembunyi']); // kod course sahaja yang membuka
+  assert.equal(keterlihatan('kod', 'awam', true), 'nampak');
   assert.deepEqual(['awam', 'pelajar', 'ahli'].map((c) => keterlihatan(c, 'pelajar')), ['nampak', 'nampak', 'sembunyi']);
   assert.deepEqual(['awam', 'pelajar', 'ahli'].map((c) => keterlihatan(c, 'ahli')), ['nampak', 'nampak', 'nampak']);
   assert.equal(golonganEfektif({ golongan: 'pelajar', golongan_tamat: '2026-11-07' }, '2026-11-08').golongan, 'awam');
@@ -75,24 +77,24 @@ test('matriks akses: golongan menentukan apa yang dilihat; langganan kekal paywa
     jadual[nama] = {};
     for (const k of Object.keys(c)) jadual[nama][k] = await lihat(K, k);
   }
-  assert.deepEqual(jadual.pelawat, { 'awam-percuma': 'tonton', 'awam-ahli': 'perlu-log-masuk', 'pelajar-percuma': 'perlu-golongan', 'pelajar-ahli': 'perlu-golongan', 'ahli-percuma': 'perlu-golongan', 'ahli-ahli': 'perlu-golongan' });
-  assert.deepEqual(jadual.awamBayar, { 'awam-percuma': 'tonton', 'awam-ahli': 'tonton', 'pelajar-percuma': 'perlu-golongan', 'pelajar-ahli': 'perlu-golongan', 'ahli-percuma': 'perlu-golongan', 'ahli-ahli': 'perlu-golongan' });
+  assert.deepEqual(jadual.pelawat, { 'awam-percuma': 'tonton', 'awam-ahli': 'perlu-log-masuk', 'pelajar-percuma': '404', 'pelajar-ahli': '404', 'ahli-percuma': '404', 'ahli-ahli': '404' });
+  assert.deepEqual(jadual.awamBayar, { 'awam-percuma': 'tonton', 'awam-ahli': 'tonton', 'pelajar-percuma': '404', 'pelajar-ahli': '404', 'ahli-percuma': '404', 'ahli-ahli': '404' });
   assert.deepEqual(jadual.pelajarTak, { 'awam-percuma': 'tonton', 'awam-ahli': 'perlu-bayar', 'pelajar-percuma': 'tonton', 'pelajar-ahli': 'perlu-bayar', 'ahli-percuma': '404', 'ahli-ahli': '404' });
   assert.deepEqual(jadual.pelajarBayar, { 'awam-percuma': 'tonton', 'awam-ahli': 'tonton', 'pelajar-percuma': 'tonton', 'pelajar-ahli': 'tonton', 'ahli-percuma': '404', 'ahli-ahli': '404' });
   assert.deepEqual(jadual.ahliTak, { 'awam-percuma': 'tonton', 'awam-ahli': 'perlu-bayar', 'pelajar-percuma': 'tonton', 'pelajar-ahli': 'perlu-bayar', 'ahli-percuma': 'tonton', 'ahli-ahli': 'perlu-bayar' });
   assert.ok(Object.values(jadual.ahliBayar).every((x) => x === 'tonton'));
-  // video_id tidak bocor untuk kandungan berkunci golongan
+  // video_id tidak bocor untuk kandungan golongan lain
   const r = await awamBayar('GET', `/api/subject/${c['pelajar-percuma'].s.id}`);
   assert.ok(!r.teks.includes(c['pelajar-percuma'].s.video_id));
-  // senarai: pelajar tidak nampak course ahli; awam nampak tetapi terkunci
+  // senarai: pelajar tidak nampak course ahli; orang awam tidak nampak course pelajar / ahli langsung
   const sP = (await pelajarBayar('GET', '/api/course')).b.map((x) => x.slug).sort();
   assert.deepEqual(sP, ['awam-ahli', 'awam-percuma', 'pelajar-ahli', 'pelajar-percuma']);
   const sA = (await pelawat('GET', '/api/course')).b;
-  assert.equal(sA.length, 6);
-  assert.deepEqual(sA.filter((x) => x.terkunci_golongan).map((x) => x.golongan).sort(), ['ahli', 'ahli', 'pelajar', 'pelajar']);
+  assert.deepEqual(sA.map((x) => x.slug).sort(), ['awam-ahli', 'awam-percuma']);
+  assert.equal((await pelawat('GET', '/api/course/pelajar-percuma')).status, 404);
   assert.equal((await pelajarBayar('GET', '/api/course/ahli-percuma')).status, 404);
   // nota, soal jawab dan tanda selesai ikut peraturan yang sama
-  assert.equal((await awamBayar('POST', `/api/subject/${c['pelajar-percuma'].s.id}/selesai`)).status, 403);
+  assert.equal((await awamBayar('POST', `/api/subject/${c['pelajar-percuma'].s.id}/selesai`)).status, 404);
   assert.equal((await pelajarBayar('POST', `/api/subject/${c['ahli-percuma'].s.id}/selesai`)).status, 404);
   assert.equal((await pelajarBayar('POST', `/api/subject/${c['pelajar-ahli'].s.id}/selesai`)).status, 200);
 });
@@ -154,7 +156,7 @@ test('kod sekali guna hanya untuk seorang; kod tamat dan dimatikan ditolak; golo
   const selepas = klien(repo, kuki, Date.parse('2026-12-09T02:00:00Z'));
   assert.equal((await selepas('GET', '/api/saya')).b.golongan.golongan, 'awam');
   assert.equal((await selepas('GET', '/api/saya')).b.golongan.tamatTempoh, true);
-  assert.equal((await selepas('GET', `/api/subject/${c['pelajar-percuma'].s.id}`)).b.subject.sebab, 'perlu-golongan');
+  assert.equal((await selepas('GET', `/api/subject/${c['pelajar-percuma'].s.id}`)).status, 404);
   const sambung = klien(repo, kuki, Date.parse('2026-12-01T02:00:00Z'));
   assert.equal((await sambung('POST', '/api/golongan', { kod: 'MATI2026' })).b.tamat, '2027-01-08');
   // senarai pengguna kod untuk admin
@@ -174,4 +176,57 @@ test('admin dan guru melihat semua golongan; course golongan disahkan; guru menu
   const r = await G('PUT', `/api/admin/course/${c['awam-percuma'].course.id}`, { golongan: 'ahli' });
   assert.equal(r.status, 202);
   assert.equal((await repo.courseDariId(c['awam-percuma'].course.id)).golongan, 'awam'); // belum berubah sehingga diluluskan
+});
+
+test('kod course: hanya pemegang kod nampak silibus course "kod"; awam dan golongan lain tidak nampak; berbayar perlu langganan', async () => {
+  const { repo, A } = await sedia();
+  const tanfiz1 = (await A('POST', '/api/admin/course', { tajuk: 'Tanfiz 1', akses: 'ahli', golongan: 'kod', status: 'terbit' })).b;
+  const t1s = (await A('POST', `/api/admin/course/${tanfiz1.id}/subject`, { tajuk: 'Tanfiz 1 - Kuliah 1', video: 'tanfizsatu1', status: 'terbit' })).b;
+  const tanfiz2 = (await A('POST', '/api/admin/course', { tajuk: 'Tanfiz 2', akses: 'percuma', golongan: 'kod', status: 'terbit' })).b;
+  await A('POST', `/api/admin/course/${tanfiz2.id}/subject`, { tajuk: 'Tanfiz 2 - Kuliah 1', video: 'tanfizdua22', status: 'terbit' });
+  // pengesahan borang kod course
+  assert.equal((await A('POST', '/api/admin/kod', { golongan: 'kursus' })).b.ralat, 'kursus-tidak-sah');
+  assert.equal((await A('POST', '/api/admin/kod', { golongan: 'kursus', kursus: [99999] })).b.ralat, 'kursus-tidak-sah');
+  const [kod] = (await A('POST', '/api/admin/kod', { golongan: 'kursus', kursus: [tanfiz1.id], kod: 'TANFIZ1', bulan_akses: 1 })).b;
+  assert.deepEqual([kod.golongan, kod.kursus], ['kursus', [tanfiz1.id]]);
+  assert.deepEqual((await A('GET', '/api/admin/kod')).b.find((k) => k.id === kod.id).kursus, [tanfiz1.id]);
+
+  const slugK = async (K) => (await K('GET', '/api/course')).b.map((x) => x.slug);
+  const pelawat = klien(repo, null);
+  const ahli = klien(repo, await sesi(repo, 'ahli@x.my', { golongan: 'ahli' }));
+  const kuki = await sesi(repo, 'kod@x.my');
+  const P = klien(repo, kuki);
+  for (const K of [pelawat, ahli, P]) {
+    assert.ok(!(await slugK(K)).includes(tanfiz1.slug), 'tidak nampak sebelum kod');
+    assert.equal((await K('GET', `/api/course/${tanfiz1.slug}`)).status, 404);
+    assert.equal((await K('GET', `/api/subject/${t1s.id}`)).status, 404);
+  }
+  // tebus: golongan kekal (belum memilih menjadi awam), course dibuka, tempoh sebulan
+  const r = await P('POST', '/api/golongan', { kod: 'tanfiz-1' });
+  assert.deepEqual([r.status, r.b.golongan, r.b.kursus_tamat, r.b.kursus.map((x) => x.tajuk)], [200, 'awam', '2026-12-08', ['Tanfiz 1']]);
+  const saya = (await P('GET', '/api/saya')).b;
+  assert.deepEqual([saya.golongan.golongan, saya.golongan.perluPilih, saya.kursus.map((x) => x.slug)], ['awam', false, [tanfiz1.slug]]);
+  const senarai = await slugK(P);
+  assert.ok(senarai.includes(tanfiz1.slug) && !senarai.includes(tanfiz2.slug), 'hanya course kod itu');
+  const d = (await P('GET', `/api/course/${tanfiz1.slug}`)).b;
+  assert.deepEqual([d.subject.length, d.subject[0].boleh_tonton, d.subject[0].sebab], [1, false, 'perlu-bayar']); // silibus nampak, tidak boleh main
+  const sub = await P('GET', `/api/subject/${t1s.id}`);
+  assert.equal(sub.status, 200); assert.ok(!sub.teks.includes('tanfizsatu1'));
+  assert.equal((await P('POST', `/api/subject/${t1s.id}/selesai`)).status, 403);
+  // selepas melanggan: boleh menonton
+  await repo.tetapkanLangganan('kod@x.my', { pelan: 'bulanan', tarikh_tamat: '2026-12-31', hari_labuh: 1 }, 't');
+  assert.equal((await P('GET', `/api/subject/${t1s.id}`)).b.subject.video_id, 'tanfizsatu1');
+  // tamat tempoh: hilang semula
+  const lewat = klien(repo, kuki, Date.parse('2026-12-10T02:00:00Z'));
+  assert.equal((await lewat('GET', `/api/course/${tanfiz1.slug}`)).status, 404);
+  assert.equal((await lewat('GET', '/api/saya')).b.kursus[0].tamatTempoh, true);
+  // admin nampak semua; admin boleh tarik balik akses
+  assert.ok((await slugK(A)).includes(tanfiz2.slug));
+  const pg = (await A('GET', '/api/admin/pengguna?cari=kod%40x.my')).b.senarai[0];
+  assert.deepEqual((await A('GET', `/api/admin/pengguna/${pg.id}/kursus`)).b.map((x) => x.course_id), [tanfiz1.id]);
+  assert.equal((await A('DELETE', `/api/admin/pengguna/${pg.id}/kursus/${tanfiz1.id}`)).status, 200);
+  assert.equal((await P('GET', `/api/course/${tanfiz1.slug}`)).status, 404);
+  // laman awam (/lms server-side) tidak menyenaraikan course kod
+  const laman = await (await handle(new Request(B + '/lms'), env, { repo, now: NOW })).text();
+  assert.ok(!laman.includes('Tanfiz 1'));
 });

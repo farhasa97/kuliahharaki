@@ -131,6 +131,15 @@ export async function adminApi(req, env, url, repo, now) {
       if (n.disekat) await repo.padamSemuaSesi(id); // sekat berkuat kuasa serta-merta di semua peranti
       return json(baru);
     }
+    // Course khas pengguna (daripada kod course): lihat dan tarik balik.
+    if (anak === 'kursus' && bahagian.length === 3 && req.method === 'GET') {
+      try { return json(await repo.senaraiAksesCourse(id)); } catch { return json([]); }
+    }
+    if (anak === 'kursus' && bahagian.length === 4 && req.method === 'DELETE') {
+      const cid = idDari(bahagian[3]); if (!cid) return json({ ralat: 'id-tidak-sah' }, 400);
+      await repo.padamAksesCourse(id, cid);
+      return json({ ok: true });
+    }
     if (bahagian.length === 3 && anak === 'keluar-semua' && req.method === 'POST') {
       await repo.padamSemuaSesi(id);
       return json({ ok: true });
@@ -195,11 +204,17 @@ export async function adminApi(req, env, url, repo, now) {
 
   // ---------------- kod pendaftaran golongan (admin) ----------------
   if (sumber === 'kod') {
-    const luarKod = (k) => ({ ...k, kod_papar: paparKod(k.kod) });
-    if (bahagian.length === 1 && req.method === 'GET') return json((await repo.senaraiKod()).map(luarKod));
+    const luarKod = (k, peta) => ({ ...k, kod_papar: paparKod(k.kod), ...(k.golongan === 'kursus' ? { kursus: peta?.get(k.id) ?? [] } : {}) });
+    const petaKursus = async () => { const m = new Map(); try { for (const r of await repo.petaKodCourse()) m.set(r.kod_id, [...(m.get(r.kod_id) || []), r.course_id]); } catch { /* migrasi 0013 belum */ } return m; };
+    if (bahagian.length === 1 && req.method === 'GET') { const m = await petaKursus(); return json((await repo.senaraiKod()).map((k) => luarKod(k, m))); }
     if (bahagian.length === 1 && req.method === 'POST') {
       const b = await bacaJson(req); if (b.gagal) return b.gagal;
       const v = sahkanKodBaru(b.nilai); if (!v.ok) return ralatSah(v);
+      if (v.nilai.kursus) {
+        const ada = new Set((await repo.senaraiCourse({ termasukDraf: true })).map((c) => c.id));
+        if (v.nilai.kursus.some((c) => !ada.has(c))) return json({ ralat: 'kursus-tidak-sah', medan: 'kursus' }, 400);
+        try { await repo.petaKodCourse(); } catch { return json({ ralat: 'migrasi-0013-belum' }, 503); }
+      }
       const { bilangan, kod, ...asas } = v.nilai;
       const dicipta = [];
       if (kod) {
@@ -212,7 +227,8 @@ export async function adminApi(req, env, url, repo, now) {
           }
         }
       }
-      return json(dicipta.map(luarKod), 201);
+      const m = await petaKursus();
+      return json(dicipta.map((k) => luarKod(k, m)), 201);
     }
     if (!id) return json({ ralat: 'id-tidak-sah' }, 400);
     const k = await repo.kodDariId(id);
@@ -220,7 +236,7 @@ export async function adminApi(req, env, url, repo, now) {
     if (bahagian.length === 2 && req.method === 'PUT') {
       const b = await bacaJson(req); if (b.gagal) return b.gagal;
       await repo.aktifkanKod(id, !!b.nilai?.aktif);
-      return json(luarKod(await repo.kodDariId(id)));
+      return json(luarKod(await repo.kodDariId(id), await petaKursus()));
     }
     if (bahagian.length === 2 && req.method === 'DELETE') {
       if (k.bil_guna > 0) return json({ ralat: 'kod-sudah-digunakan' }, 409); // matikan sahaja supaya rekod pengguna kekal

@@ -6,12 +6,12 @@ import { keterlihatan } from './golongan.js';
 
 // Subject kelihatan hanya bila course dan subject kedua-duanya terbit. Pelawat (belum log masuk) yang
 // perlu bayar diminta log masuk dahulu, supaya bayaran nanti terikat pada emel akaun.
-// Golongan (awam, pelajar, ahli) ditapis dahulu: kandungan di atas golongan pengguna sama ada terkunci (awam nampak
-// tetapi perlu kod) atau tersembunyi (pelajar tidak nampak kandungan ahli). Selepas itu peraturan bayaran biasa.
-export function keputusanSubject({ course, subject, langganan, hari, logMasuk, golongan = 'awam' }) {
+// Golongan (awam, pelajar, ahli, kod) ditapis dahulu: kandungan yang tidak kelihatan kepada pengguna dianggap tersembunyi.
+// Selepas itu peraturan bayaran biasa (pemegang kod course berbayar nampak silibus tetapi perlu langganan untuk menonton).
+export function keputusanSubject({ course, subject, langganan, hari, logMasuk, golongan = 'awam', adaKod = false }) {
   const terbit = course.status === 'terbit' && subject.status === 'terbit';
   if (terbit) {
-    const v = keterlihatan(course.golongan, golongan);
+    const v = keterlihatan(course.golongan, golongan, adaKod);
     if (v !== 'nampak') return { akses: false, sebab: v === 'berkunci' ? 'perlu-golongan' : 'tersembunyi', golongan_perlu: course.golongan };
   }
   const k = aksesSubject({

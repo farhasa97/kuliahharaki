@@ -27,7 +27,13 @@ async function profil(repo, env, p, now) {
   const st = status(await repo.langganan(p.emel), hariIni(now), tangguhHari(env));
   const peranan = await perananPenuh(env, repo, p);
   const g = golonganEfektif(p, hariIni(now), peranan);
+  // Course khas daripada kod course (migrasi 0013). Admin dan guru sudah nampak semua.
+  let kursus = [];
+  if (peranan !== 'admin' && peranan !== 'guru') {
+    try { kursus = (await repo.senaraiAksesCourse(p.id)).filter((c) => c.status === 'terbit').map((c) => ({ slug: c.slug, tajuk: c.tajuk, tamat: c.tamat, tamatTempoh: !!(c.tamat && c.tamat < hariIni(now)) })); } catch { /* jadual belum wujud */ }
+  }
   return {
+    kursus,
     pengguna: { emel: p.emel, nama: p.nama, peranan },
     // perluPilih hanya bila lajur golongan wujud dan masih NULL (sebelum migrasi 0010 ia undefined: tiada paksaan memilih)
     golongan: { ...g, label: LABEL_GOLONGAN[g.golongan], simpanan: p.golongan ?? null },

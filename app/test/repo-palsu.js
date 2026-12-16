@@ -2,7 +2,7 @@
 export function repoPalsu() {
   const bayaran = new Map(), langganan = new Map(), pengguna = new Map(), sesi = new Map();
   const pesanan = new Map(), itemPesanan = new Map(), akses = new Map();
-  const courses = new Map(), subjects = new Map(), progress = new Map(), notas = new Map(), tetapan = new Map(), artikel = new Map(), gurus = new Map(), semakan = new Map(), soalan = new Map(), kodD = new Map(), kodG = [], kodC = [], adminT = new Map(), sijilM = []; let idC = 1, idS = 1, idN = 1, idA = 1, idK = 1, idQ = 1, idKD = 1;
+  const courses = new Map(), subjects = new Map(), progress = new Map(), notas = new Map(), tetapan = new Map(), artikel = new Map(), gurus = new Map(), semakan = new Map(), soalan = new Map(), kodD = new Map(), kodG = [], kodC = [], kodCourse = [], aksesC = new Map(), adminT = new Map(), sijilM = []; let idC = 1, idS = 1, idN = 1, idA = 1, idK = 1, idQ = 1, idKD = 1;
   const programM = new Map(); let idP = 1;
   let idSeterusnya = 1;
   return {
@@ -192,10 +192,29 @@ export function repoPalsu() {
     async ciptaKod(k, masa) {
       if ([...kodD.values()].some((x) => x.kod === k.kod)) throw new Error('UNIQUE constraint failed: kod_daftar.kod');
       const b = { id: idKD++, kod: k.kod, golongan: k.golongan, label: k.label ?? '', bulan_akses: k.bulan_akses ?? null, had_guna: k.had_guna ?? null, bil_guna: 0, tamat_pada: k.tamat_pada ?? null, aktif: 1, dicipta_pada: masa };
-      kodD.set(b.id, b); return b;
+      kodD.set(b.id, b);
+      for (const c of k.kursus || []) kodCourse.push({ kod_id: b.id, course_id: c });
+      return b;
+    },
+    async petaKodCourse() { return kodCourse.map((x) => ({ ...x })); },
+    async kursusKod(id) { return kodCourse.filter((x) => x.kod_id === id).map((x) => x.course_id); },
+    async aksesCourse(pid, hari) { return [...aksesC.values()].filter((a) => a.pengguna_id === pid && (a.tamat == null || a.tamat >= hari)).map((a) => a.course_id); },
+    async senaraiAksesCourse(pid) { return [...aksesC.values()].filter((a) => a.pengguna_id === pid && courses.has(a.course_id)).map((a) => { const c = courses.get(a.course_id); return { course_id: a.course_id, tamat: a.tamat, tajuk: c.tajuk, slug: c.slug, status: c.status }; }); },
+    async padamAksesCourse(pid, cid) { aksesC.delete(pid + ':' + cid); },
+    async tebusKodKursus(kodId, pid, tamat, masa, hari) {
+      const k = kodD.get(kodId);
+      if (!k || !k.aktif || (k.had_guna != null && k.bil_guna >= k.had_guna) || (k.tamat_pada && k.tamat_pada < hari)) return false;
+      k.bil_guna++; kodG.push({ kod_id: kodId, pengguna_id: pid, golongan_tamat: tamat ?? null, digunakan_pada: masa });
+      const p = [...pengguna.values()].find((x) => x.id === pid); p.golongan = p.golongan ?? 'awam'; p.kod_id = kodId;
+      for (const { course_id } of kodCourse.filter((x) => x.kod_id === kodId)) {
+        const kunci = pid + ':' + course_id, ada = aksesC.get(kunci);
+        const t = ada ? (ada.tamat == null || tamat == null ? null : (tamat > ada.tamat ? tamat : ada.tamat)) : (tamat ?? null);
+        aksesC.set(kunci, { pengguna_id: pid, course_id, tamat: t, kod_id: kodId, diberi_pada: masa });
+      }
+      return true;
     },
     async aktifkanKod(id, aktif) { kodD.get(id).aktif = aktif ? 1 : 0; },
-    async padamKod(id) { if (kodD.get(id)?.bil_guna === 0) kodD.delete(id); },
+    async padamKod(id) { if (kodD.get(id)?.bil_guna === 0) { kodD.delete(id); for (let i = kodCourse.length - 1; i >= 0; i--) if (kodCourse[i].kod_id === id) kodCourse.splice(i, 1); } },
     async penggunaKod(id) { return kodG.filter((g) => g.kod_id === id).map((g) => { const p = [...pengguna.values()].find((x) => x.id === g.pengguna_id); return { digunakan_pada: g.digunakan_pada, golongan_tamat: g.golongan_tamat, nama: p.nama, emel: p.emel }; }).reverse(); },
     async tebusKod(kodId, pid, golongan, tamat, masa, hari) {
       const k = kodD.get(kodId);

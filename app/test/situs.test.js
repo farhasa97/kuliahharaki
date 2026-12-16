@@ -50,7 +50,7 @@ test('Home: hero daripada tetapan, statistik, kuliah terbaharu (hanya golongan a
   assert.ok(html.includes('https://wa.me/60134874206') && html.includes('+60 13-487 4206'));
   assert.ok(html.includes('No 7, Shah Alam') && html.includes('https://facebook.com/kh'));
   assert.ok(html.includes('rel="canonical" href="https://kuliahharaki.com/"') && html.includes('index, follow'));
-  assert.ok(html.includes('<link rel="stylesheet" href="/situs.css?v=27">') && html.includes('<script src="/rangka.js?v=27" defer>'));
+  assert.ok(html.includes('<link rel="stylesheet" href="/situs.css?v=28">') && html.includes('<script src="/rangka.js?v=28" defer>'));
   assert.match(r.kepala.get('cache-control'), /max-age=300/);
 });
 

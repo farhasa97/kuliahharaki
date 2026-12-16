@@ -30,6 +30,7 @@ const CHEV = '<svg class="chev" viewBox="0 0 12 12" fill="none" aria-hidden="tru
 const ART = (i) => `art art${(i % 6) + 1}`;
 const percuma = (c) => c.akses === 'percuma';
 const LABEL_GOL = { awam: 'Orang awam', pelajar: 'Pelajar', ahli: 'Ahli organisasi' };
+const LABEL_GOL_C = { ...LABEL_GOL, kod: 'Kod khas' }; // label kad course
 const hariIniMy = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const bezaHari = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 const RALAT_KOD = {
@@ -38,6 +39,7 @@ const RALAT_KOD = {
   'terlalu-banyak-cubaan': 'Terlalu banyak cubaan. Cuba lagi selepas sejam.',
   'turun-taraf-admin': 'Untuk menukar ke golongan yang lebih rendah, hubungi admin.',
   'belum-log-masuk': 'Sila log masuk dahulu.',
+  'belum-sedia': 'Kod course belum boleh digunakan. Hubungi admin.',
 };
 // "2026-11-07T01:00:00.000Z" -> "07/11/2026" (waktu Malaysia)
 const tarikhMy = (iso) => { if (!iso) return ''; const d = new Date(Date.parse(iso) + 8 * 3600e3).toISOString().slice(0, 10); return `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`; };
@@ -161,7 +163,7 @@ function barisKuliahLms(c, i) {
     ${gambarSiri(c, i)}
     <div><h3>${h(c.tajuk)}</h3>
       <div class="meta-s">${c.guru ? `<span><i class="av">${h((c.guru.trim()[0] || '?').toUpperCase())}</i>${h(c.guru)}</span>` : ''}<span title="Bilangan kuliah">&#9636; ${c.bil_subject}</span><span title="Bilangan pelajar">&#9787; ${c.bil_pelajar || 0}</span>
-        <span>${percumaC ? 'Siri percuma' : 'Siri Advance'}</span>${khasGol(c) ? `<span>${h(LABEL_GOL[c.golongan] || '')}${c.terkunci_golongan ? ' (perlu kod)' : ''}</span>` : ''}${c.selesai != null ? `<span>${c.selesai}/${c.bil_subject} khatam</span>` : ''}</div>
+        <span>${percumaC ? 'Siri percuma' : 'Siri Advance'}</span>${khasGol(c) ? `<span>${h(LABEL_GOL_C[c.golongan] || '')}</span>` : ''}${c.selesai != null ? `<span>${c.selesai}/${c.bil_subject} khatam</span>` : ''}</div>
       ${c.huraian ? `<p>${h(c.huraian.length > 150 ? c.huraian.slice(0, 147) + '...' : c.huraian)}</p>` : ''}</div></a>`;
 }
 
@@ -518,7 +520,9 @@ function barisGolongan() {
   if (['admin', 'guru'].includes(saya.pengguna.peranan)) return `<div class="row-item done"><div class="rt"><b>Golongan: semua kandungan</b><small>Akaun ${h(saya.pengguna.peranan)}</small></div></div>`;
   const status = g.tamatTempoh ? `Akses ${h(LABEL_GOL[g.asal] || '')} tamat pada ${h(tarikhMy(g.tamat + 'T00:00:00+08:00'))}, kini orang awam`
     : `Golongan: ${h(LABEL_GOL[g.golongan] || 'Orang awam')}${g.tamat ? ` hingga ${h(tarikhMy(g.tamat + 'T00:00:00+08:00'))}` : ''}`;
-  return `<div class="row-item ${g.tamatTempoh ? 'crit' : 'info'}"><div class="rt"><b>${status}</b><small>Ada kod pelajar atau ahli organisasi? Masukkan di bawah untuk naik taraf atau menyambung.</small></div></div>
+  const kursus = (saya.kursus || []).map((c) => `<a class="row-item ${c.tamatTempoh ? 'crit' : 'done'}" href="#/course/${encodeURIComponent(c.slug)}" style="color:inherit;text-decoration:none"><div class="rt"><b>${h(c.tajuk)}</b>
+    <small>Course khas${c.tamat ? (c.tamatTempoh ? `, akses tamat ${h(tarikhMy(c.tamat + 'T00:00:00+08:00'))}` : ` hingga ${h(tarikhMy(c.tamat + 'T00:00:00+08:00'))}`) : ', akses kekal'}</small></div></a>`).join('');
+  return `<div class="row-item ${g.tamatTempoh ? 'crit' : 'info'}"><div class="rt"><b>${status}</b><small>Ada kod pelajar, ahli organisasi atau kod course? Masukkan di bawah.</small></div></div>${kursus}
     <div class="kod-baris" data-kod-borang><input type="text" id="kodAkaun" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Contoh: ABCD-EFGH" aria-label="Kod">
       <button type="button" class="btn outline" data-act="tebus-kod">Guna kod</button></div><div class="qa-ralat" role="alert" hidden></div>`;
 }
@@ -526,7 +530,7 @@ function barisGolongan() {
 function halamanGolongan() {
   if (!saya) { location.hash = '#/masuk'; return; }
   const pilihan = [
-    ['awam', 'Orang awam', 'Kandungan umum. Tiada kod diperlukan.'],
+    ['awam', 'Orang awam', 'Kandungan umum. Ada kod course? Masukkan di halaman Akaun selepas ini.'],
     ['pelajar', 'Pelajar', 'Kandungan untuk pelajar. Masukkan kod daripada institusi atau pensyarah anda.'],
     ['ahli', 'Ahli organisasi', 'Semua kandungan. Masukkan kod ahli daripada organisasi anda.'],
   ];

@@ -383,19 +383,18 @@ try {
     await ctx.close();
   });
 
-  await langkah('golongan: awam nampak course pelajar berkunci, course ahli tersembunyi; kod pelajar membuka, ahli kekal tersembunyi', async () => {
+  await langkah('golongan: awam tidak nampak course pelajar / ahli; kod pelajar membuka, ahli kekal tersembunyi', async () => {
     const cPelajar = await post('course', { tajuk: 'Tafsir Kelas Pelajar', akses: 'percuma', golongan: 'pelajar', status: 'terbit' });
     const sPelajar = await post(`course/${cPelajar.id}/subject`, { tajuk: 'Tafsir 1', video: 'ggggggggggg', status: 'terbit' });
     const cAhli = await post('course', { tajuk: 'Usrah Ahli Dalaman', akses: 'percuma', golongan: 'ahli', status: 'terbit' });
     const [kod] = await post('kod', { golongan: 'pelajar', label: 'Kelas E2E', had_guna: 1 });
     const p = pelajar.page;
-    await p.goto(`${B}/lms/#/subject/${sPelajar.id}`);
-    await p.getByText('Kuliah ini untuk Pelajar').waitFor();
-    tiadaBocor(await p.content(), 'ggggggggggg');
-    const awamAhli = await (await p.request.get(`${B}/api/course/${cAhli.slug}`)).json(); // orang awam nampak tetapi berkunci
-    assert.ok(awamAhli.subject.every((x) => !x.boleh_tonton));
-    await p.getByRole('link', { name: 'Masukkan kod' }).click();
-    await p.waitForURL(/#\/akaun$/);
+    assert.equal((await p.request.get(`${B}/api/course/${cPelajar.slug}`)).status(), 404, 'awam tidak nampak course pelajar');
+    assert.equal((await p.request.get(`${B}/api/course/${cAhli.slug}`)).status(), 404, 'awam tidak nampak course ahli');
+    await p.goto(`${B}/lms/#/`);
+    await p.locator('.course-card, .kad-course, [data-course]').first().waitFor().catch(() => {});
+    tiadaBocor(await p.content(), 'Tafsir Kelas Pelajar');
+    await p.goto(`${B}/lms/#/akaun`);
     await p.locator('#kodAkaun').fill(kod.kod_papar.toLowerCase());
     await p.getByRole('button', { name: 'Guna kod' }).click();
     await p.getByText(/Golongan: Pelajar hingga/).waitFor();
@@ -406,6 +405,35 @@ try {
     // kod sekali guna: orang lain ditolak
     const r = await ahli.page.request.post(`${B}/api/golongan`, { data: { kod: kod.kod } });
     assert.equal(r.status(), 400);
+  });
+
+  await langkah('kod course: admin cipta kod untuk Tanfiz sahaja di panel; pemegang kod nampak silibus tetapi perlu langganan; orang lain tidak nampak', async () => {
+    const cT = await post('course', { tajuk: 'Tanfiz Satu E2E', akses: 'ahli', golongan: 'kod', status: 'terbit' });
+    await post(`course/${cT.id}/subject`, { tajuk: 'Tanfiz Kuliah Pertama', video: 'tttttttttt1', status: 'terbit' });
+    const { ctx: ca, page: a } = await konteks(token.admin, { width: 1280, height: 900 });
+    await a.goto(`${B}/panel/#/kod`);
+    await a.locator('#kgolongan').selectOption('kursus');
+    const kotak = a.locator('[data-pilih-kursus]');
+    await kotak.waitFor();
+    await kotak.getByLabel(/Tanfiz Satu E2E/).check();
+    await a.locator('#kkod').fill('TANFIZE2E');
+    await a.getByRole('button', { name: 'Cipta kod' }).click();
+    await a.getByText('1 kod dicipta.').waitFor();
+    await a.getByText('Membuka: Tanfiz Satu E2E').waitFor();
+    await skrin(a, '19b-panel-kod-course');
+    await ca.close();
+    const p = pelajar.page;
+    assert.equal((await p.request.get(`${B}/api/course/${cT.slug}`)).status(), 404, 'sebelum kod: tidak nampak');
+    await p.goto(`${B}/lms/#/akaun`);
+    await p.locator('#kodAkaun').fill('tanfiz-e2e');
+    await p.getByRole('button', { name: 'Guna kod' }).click();
+    await p.locator('.row-item', { hasText: 'Tanfiz Satu E2E' }).waitFor();
+    await p.goto(`${B}/lms/#/course/${cT.slug}`);
+    await p.getByText('Tanfiz Kuliah Pertama').first().waitFor();
+    tiadaBocor(await p.content(), 'tttttttttt1');
+    const d = await (await p.request.get(`${B}/api/course/${cT.slug}`)).json();
+    assert.equal(d.subject[0].boleh_tonton, false, 'perlu langganan untuk menonton');
+    assert.equal((await ahli.page.request.get(`${B}/api/course/${cT.slug}`)).status(), 404, 'ahli tanpa kod tidak nampak');
   });
 
   await langkah('sijil: khatam semua kuliah siri, tulis nama, sijil dikeluarkan dan halaman pengesahan boleh dibuka tanpa log masuk', async () => {

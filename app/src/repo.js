@@ -265,10 +265,42 @@ export function repoD1(db) {
     async ciptaKod(k, masa) {
       const r = await jalan(`INSERT INTO kod_daftar (kod, golongan, label, bulan_akses, had_guna, tamat_pada, dicipta_pada) VALUES (?, ?, ?, ?, ?, ?, ?)`,
         k.kod, k.golongan, k.label ?? '', k.bulan_akses ?? null, k.had_guna ?? null, k.tamat_pada ?? null, masa);
-      return satu('SELECT * FROM kod_daftar WHERE id = ?', r.meta.last_row_id);
+      const id = r.meta.last_row_id;
+      if (k.kursus?.length) await db.batch(k.kursus.map((c) => db.prepare('INSERT OR IGNORE INTO kod_course (kod_id, course_id) VALUES (?, ?)').bind(id, c)));
+      return satu('SELECT * FROM kod_daftar WHERE id = ?', id);
     },
     aktifkanKod: (id, aktif) => jalan('UPDATE kod_daftar SET aktif = ? WHERE id = ?', aktif ? 1 : 0, id),
-    padamKod: (id) => jalan('DELETE FROM kod_daftar WHERE id = ? AND bil_guna = 0', id),
+    async padamKod(id) {
+      const r = await jalan('DELETE FROM kod_daftar WHERE id = ? AND bil_guna = 0', id);
+      if (r.meta.changes) { try { await jalan('DELETE FROM kod_course WHERE kod_id = ?', id); } catch { /* jadual belum wujud */ } }
+    },
+    // ---- kod course (migrasi 0013) ----
+    async petaKodCourse() { return (await db.prepare('SELECT kod_id, course_id FROM kod_course').all()).results; },
+    async kursusKod(kodId) { return (await db.prepare('SELECT course_id FROM kod_course WHERE kod_id = ?').bind(kodId).all()).results.map((r) => r.course_id); },
+    // id course yang masih aktif bagi pengguna (tamat NULL = kekal)
+    async aksesCourse(penggunaId, hari) {
+      return (await db.prepare('SELECT course_id FROM akses_course WHERE pengguna_id = ? AND (tamat IS NULL OR tamat >= ?)').bind(penggunaId, hari).all()).results.map((r) => r.course_id);
+    },
+    async senaraiAksesCourse(penggunaId) {
+      return (await db.prepare(`SELECT a.course_id, a.tamat, c.tajuk, c.slug, c.status FROM akses_course a JOIN course c ON c.id = a.course_id
+        WHERE a.pengguna_id = ? ORDER BY c.urutan, c.id`).bind(penggunaId).all()).results;
+    },
+    padamAksesCourse: (penggunaId, courseId) => jalan('DELETE FROM akses_course WHERE pengguna_id = ? AND course_id = ?', penggunaId, courseId),
+    // Tebus kod course secara atomik (sama seperti tebusKod). Golongan pengguna tidak berubah, kecuali NULL (belum memilih) menjadi awam.
+    // Akses sedia ada dilanjutkan: kekal (NULL) menang, jika tidak tarikh yang lebih lewat.
+    async tebusKodKursus(kodId, penggunaId, tamat, masa, hari) {
+      const r = await db.batch([
+        db.prepare(`UPDATE kod_daftar SET bil_guna = bil_guna + 1 WHERE id = ? AND aktif = 1 AND (had_guna IS NULL OR bil_guna < had_guna) AND (tamat_pada IS NULL OR tamat_pada >= ?)`).bind(kodId, hari),
+        db.prepare('INSERT INTO kod_guna (kod_id, pengguna_id, golongan_tamat, digunakan_pada) SELECT ?, ?, ?, ? WHERE changes() = 1').bind(kodId, penggunaId, tamat ?? null, masa),
+        db.prepare(`UPDATE pengguna SET golongan = COALESCE(golongan, 'awam'), kod_id = ? WHERE id = ? AND changes() = 1`).bind(kodId, penggunaId),
+        db.prepare(`INSERT INTO akses_course (pengguna_id, course_id, tamat, kod_id, diberi_pada)
+          SELECT ?, course_id, ?, ?, ? FROM kod_course WHERE kod_id = ? AND (SELECT changes()) = 1
+          ON CONFLICT (pengguna_id, course_id) DO UPDATE SET kod_id = excluded.kod_id, diberi_pada = excluded.diberi_pada,
+            tamat = CASE WHEN akses_course.tamat IS NULL OR excluded.tamat IS NULL THEN NULL WHEN excluded.tamat > akses_course.tamat THEN excluded.tamat ELSE akses_course.tamat END`)
+          .bind(penggunaId, tamat ?? null, kodId, masa, kodId),
+      ]);
+      return r[0].meta.changes === 1;
+    },
     async penggunaKod(id) {
       return (await db.prepare(`SELECT g.digunakan_pada, g.golongan_tamat, p.nama, p.emel FROM kod_guna g JOIN pengguna p ON p.id = g.pengguna_id
         WHERE g.kod_id = ? ORDER BY g.id DESC LIMIT 500`).bind(id).all()).results;

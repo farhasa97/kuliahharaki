@@ -121,6 +121,8 @@ const RALAT = {
   'kod-tidak-sah': 'Kod sendiri mesti 4 hingga 20 huruf atau nombor.',
   'kod-satu-sahaja': 'Kod sendiri hanya untuk satu kod. Kosongkan medan kod untuk menjana berbilang kod rawak.',
   'kod-sudah-ada': 'Kod ini sudah wujud. Pilih kod lain.',
+  'kursus-tidak-sah': 'Pilih sekurang-kurangnya satu course untuk kod ini.',
+  'migrasi-0013-belum': 'Jalankan migrations/0013_kod_course.sql di D1 Console dahulu.',
   'kod-sudah-digunakan': 'Kod ini sudah digunakan, jadi tidak boleh dipadam. Matikan sahaja.',
 };
 
@@ -141,8 +143,8 @@ async function api(kaedah, laluan, badan) {
 
 const pergi = (hash) => { if (location.hash === hash) laluan(); else location.hash = hash; };
 const lencanaAkses = (a) => (a === 'percuma' ? '<span class="lencana">Percuma</span>' : '<span class="lencana ahli">Berbayar</span>');
-const LABEL_GOLONGAN = { awam: 'Semua (orang awam)', pelajar: 'Pelajar dan ahli organisasi', ahli: 'Ahli organisasi sahaja' };
-const lencanaGolongan = (g) => (g && g !== 'awam' ? `<span class="lencana pratonton">${g === 'ahli' ? 'Ahli organisasi' : 'Pelajar'}</span>` : '');
+const LABEL_GOLONGAN = { awam: 'Semua (orang awam)', pelajar: 'Pelajar dan ahli organisasi', ahli: 'Ahli organisasi sahaja', kod: 'Pemegang kod course ini sahaja' };
+const lencanaGolongan = (g) => (g && g !== 'awam' ? `<span class="lencana pratonton">${g === 'ahli' ? 'Ahli organisasi' : g === 'kod' ? 'Kod khas' : 'Pelajar'}</span>` : '');
 const lencanaStatus = (s) => (s === 'terbit' ? '<span class="lencana">Terbit</span>' : s === 'menunggu' ? '<span class="lencana pratonton">Menunggu kelulusan</span>' : '<span class="lencana draf">Draf</span>');
 const pautanVideo = (id) => (!id ? '' : String(id).startsWith('gd:') ? `https://drive.google.com/file/d/${id.slice(3)}/view` : `https://youtu.be/${id}`);
 const gambarVideo = (id) => (String(id || '').startsWith('gd:') ? '<div class="tiada-video">Google Drive</div>' : id
@@ -211,7 +213,7 @@ async function borangCourse(id) {
       </div>
       <label for="golongan">Siapa boleh lihat</label>
       <select id="golongan" name="golongan">${Object.entries(LABEL_GOLONGAN).map(([k, t]) => `<option value="${k}" ${(v.golongan || 'awam') === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
-      <div class="bantuan">Orang awam nampak course pelajar dan ahli organisasi dalam keadaan berkunci. Pelajar tidak nampak course ahli organisasi langsung. Golongan diberi melalui kod di menu <b>Kod golongan</b>.</div>
+      <div class="bantuan">Selain "Semua", course tidak muncul langsung kepada orang awam. Pelajar tidak nampak course ahli organisasi. <b>Pemegang kod</b>: hanya pengguna yang memasukkan kod untuk course ini nampak silibusnya (menonton course berbayar masih perlu langganan). Kod dicipta di menu <b>Kod golongan</b>.</div>
       ${pilihanStatus(c.status, 'course')}
       ${ADMIN() ? `
       <label for="guru_emel">Guru</label>
@@ -433,6 +435,7 @@ async function halamanPengguna(halaman = 0) {
           <div><label for="gt-${p.id}">Golongan tamat</label><input type="date" id="gt-${p.id}" name="golongan_tamat" value="${h(p.golongan_tamat || '')}"></div>
         </div>
         <div class="bantuan">Kosongkan tarikh untuk akses kekal. Orang awam tiada tarikh tamat.</div>
+        <div class="kursus-pengguna" id="kpg-${p.id}"></div>
         <label for="hs-${p.id}">Tempoh log masuk khas (hari)</label>
         <input type="number" id="hs-${p.id}" name="hari_sesi" min="1" max="365" value="${p.hari_sesi ?? ''}" placeholder="kosong = ikut tetapan laman">
         <div class="tindakan" style="flex-wrap:wrap">
@@ -444,6 +447,14 @@ async function halamanPengguna(halaman = 0) {
     ${d.jumlah > d.saiz ? `<div class="baris antara">
       ${d.halaman > 0 ? `<button class="kedua" data-act="halaman-pengguna" data-halaman="${d.halaman - 1}">&larr; Sebelum</button>` : '<span></span>'}
       ${d.halaman < akhir ? `<button class="kedua" data-act="halaman-pengguna" data-halaman="${d.halaman + 1}">Seterusnya &rarr;</button>` : ''}</div>` : ''}`;
+}
+
+async function muatKursusPengguna(id) {
+  const kotak = document.getElementById('kpg-' + id); if (!kotak) return;
+  const senarai = await api('GET', `pengguna/${id}/kursus`);
+  const hari = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+  kotak.innerHTML = senarai.length ? `<label>Course khas (daripada kod course)</label><ul class="kecil" style="margin:4px 0 0;padding-left:18px">${senarai.map((c) => `<li>${h(c.tajuk)}${c.tamat ? ` · hingga ${h(tarikhMy(c.tamat + 'T00:00:00+08:00'))}${c.tamat < hari ? ' (tamat)' : ''}` : ' · kekal'}
+    <button type="button" class="kedua" style="padding:2px 8px;margin-left:6px" data-act="tarik-kursus" data-id="${id}" data-course="${c.course_id}">Tarik balik</button></li>`).join('')}</ul>` : '';
 }
 
 // ---------- kod golongan (admin) ----------
@@ -480,18 +491,23 @@ async function halamanProgram() {
 }
 
 async function halamanKod() {
-  const senarai = await api('GET', 'kod');
+  const [senarai, kursusSemua] = await Promise.all([api('GET', 'kod'), api('GET', 'course')]);
+  const tajukC = new Map(kursusSemua.map((c) => [c.id, c.tajuk]));
+  const labelKod = (k) => (k.golongan === 'ahli' ? 'Ahli organisasi' : k.golongan === 'kursus' ? 'Course tertentu' : 'Pelajar');
   const statusKod = (k) => (!k.aktif ? '<span class="lencana draf">Dimatikan</span>'
     : k.tamat_pada && k.tamat_pada < new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) ? '<span class="lencana draf">Tamat</span>'
     : k.had_guna != null && k.bil_guna >= k.had_guna ? '<span class="lencana draf">Penuh</span>' : '<span class="lencana">Aktif</span>');
   app.innerHTML = `
     <p><a href="#/">&larr; Senarai course</a></p>
     <h1>Kod golongan</h1>
-    <div class="bantuan" style="margin-bottom:12px">Pelajar dan ahli organisasi memasukkan kod semasa mendaftar (atau di halaman Akaun) untuk membuka course golongan mereka. Langganan masih diperlukan untuk kandungan berbayar.</div>
+    <div class="bantuan" style="margin-bottom:12px">Pengguna memasukkan kod semasa mendaftar (atau di halaman Akaun). Kod pelajar / ahli organisasi membuka course golongan itu. Kod <b>course tertentu</b> membuka course yang dipilih sahaja (tetapkan "Siapa boleh lihat" course itu kepada Pemegang kod). Langganan masih diperlukan untuk kandungan berbayar.</div>
     <form class="kad" data-borang="kod" novalidate>
       <div class="ralat" hidden></div>
       <label for="kgolongan">Golongan</label>
-      <select id="kgolongan" name="golongan"><option value="pelajar">Pelajar</option><option value="ahli">Ahli organisasi</option></select>
+      <select id="kgolongan" name="golongan" data-kgolongan><option value="pelajar">Pelajar</option><option value="ahli">Ahli organisasi</option><option value="kursus">Course tertentu sahaja</option></select>
+      <fieldset class="pilih-kursus" data-pilih-kursus hidden><legend>Course yang dibuka oleh kod ini</legend>
+        ${kursusSemua.length ? kursusSemua.map((c) => `<label class="semak"><input type="checkbox" name="kursus" value="${c.id}"> ${h(c.tajuk)} ${lencanaGolongan(c.golongan)}${c.status !== 'terbit' ? ' <span class="kecil">(belum terbit)</span>' : ''}</label>`).join('') : '<div class="kecil">Belum ada course.</div>'}
+        <div class="bantuan">Tetapkan "Siapa boleh lihat" course ini kepada <b>Pemegang kod course ini sahaja</b> supaya orang awam tidak nampak.</div></fieldset>
       <label for="klabel">Label (untuk rujukan anda)</label>
       <input type="text" id="klabel" name="label" maxlength="60" placeholder="contoh: Kelas Tafsir UIA 2026">
       <label for="kbulan">Tempoh akses selepas kod dimasukkan</label>
@@ -510,7 +526,8 @@ async function halamanKod() {
     </form>
     <div id="kodBaru"></div>
     ${senarai.length ? senarai.map((k) => `<div class="kad"><div class="baris antara" style="margin:0;align-items:flex-start"><div>
-        <div class="baris" style="margin:0"><b class="kod-teks">${h(k.kod_papar)}</b> <span class="lencana ${k.golongan === 'ahli' ? 'ahli' : ''}">${k.golongan === 'ahli' ? 'Ahli organisasi' : 'Pelajar'}</span> ${statusKod(k)}</div>
+        <div class="baris" style="margin:0"><b class="kod-teks">${h(k.kod_papar)}</b> <span class="lencana ${k.golongan === 'ahli' ? 'ahli' : ''}">${labelKod(k)}</span> ${statusKod(k)}</div>
+        ${k.golongan === 'kursus' ? `<div class="kecil" style="margin-top:4px">Membuka: ${(k.kursus || []).map((id) => h(tajukC.get(id) || '(course dipadam)')).join(', ') || '-'}</div>` : ''}
         <div class="kecil" style="margin-top:4px">${k.label ? h(k.label) + ' · ' : ''}${k.bulan_akses ? `${k.bulan_akses} bulan akses` : 'akses kekal'} · digunakan ${k.bil_guna}${k.had_guna != null ? '/' + k.had_guna : ''} kali${k.tamat_pada ? ' · boleh dimasukkan hingga ' + h(tarikhMy(k.tamat_pada + 'T00:00:00+08:00')) : ''}</div>
         <div class="kod-pengguna" id="kp-${k.id}"></div></div>
       <div class="baris" style="margin:0;flex-wrap:wrap;justify-content:flex-end">
@@ -890,6 +907,7 @@ const BORANG = {
     const nom = (x) => { const t = String(d.get(x) ?? '').trim(); return t === '' ? null : Number(t); };
     const badan = { golongan: d.get('golongan'), label: d.get('label'), bulan_akses: Number(d.get('bulan_akses')), had_guna: nom('had_guna'),
       tamat_pada: d.get('tamat_pada') || null, bilangan: nom('bilangan') ?? 1, kod: String(d.get('kod') || '').trim() || undefined };
+    if (badan.golongan === 'kursus') badan.kursus = d.getAll('kursus').map(Number);
     const baru = await api('POST', 'kod', badan);
     await halamanKod();
     const kotak = document.getElementById('kodBaru');
@@ -1004,7 +1022,15 @@ const TINDAKAN = {
     await api('DELETE', `admin/${encodeURIComponent(el.dataset.emel)}`);
     halamanGuru();
   },
-  'buka-pengguna'(el) { const f = document.getElementById('pf-' + el.dataset.id); f.hidden = !f.hidden; el.textContent = f.hidden ? 'Urus' : 'Tutup'; },
+  async 'buka-pengguna'(el) {
+    const f = document.getElementById('pf-' + el.dataset.id); f.hidden = !f.hidden; el.textContent = f.hidden ? 'Urus' : 'Tutup';
+    if (!f.hidden) await muatKursusPengguna(el.dataset.id);
+  },
+  async 'tarik-kursus'(el) {
+    if (!confirm('Tarik balik akses course ini daripada pengguna?')) return;
+    await api('DELETE', `pengguna/${el.dataset.id}/kursus/${el.dataset.course}`);
+    await muatKursusPengguna(el.dataset.id);
+  },
   async 'sekat-pengguna'(el) {
     const sekat = el.dataset.sekat === '1';
     if (sekat && !confirm('Sekat akaun ini? Pengguna dilog keluar dari semua peranti dan tidak boleh log masuk sehingga dinyahsekat.')) return;
@@ -1204,3 +1230,9 @@ function paparPratontonHero(medan) {
   if (kotak) kotak.innerHTML = medan.value.split('\n').map((x) => x.trim()).filter(Boolean).map((u) => `<img src="${h(u)}" alt="">`).join('');
 }
 document.addEventListener('input', (e) => { if (e.target.id === 'hero_gambar') paparPratontonHero(e.target); });
+
+// Borang kod: senarai course hanya untuk kod "Course tertentu sahaja".
+document.addEventListener('change', (e) => {
+  const s = e.target.closest?.('[data-kgolongan]'); if (!s) return;
+  const f = s.form.querySelector('[data-pilih-kursus]'); if (f) f.hidden = s.value !== 'kursus';
+});

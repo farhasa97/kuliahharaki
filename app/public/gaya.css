@@ -113,6 +113,10 @@ a.btn{text-decoration:none}
 .p-admin .salah{border-color:var(--bad) !important}
 .p-admin .pilihan{display:flex;gap:18px;flex-wrap:wrap}
 .p-admin .pilihan label{font-weight:400;margin:0;display:flex;align-items:center;gap:7px}
+.p-admin .pilih-kursus{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:12px 0 0;display:grid;gap:6px;max-height:320px;overflow:auto}
+.p-admin .pilih-kursus legend{font-weight:600;font-size:14px;padding:0 4px}
+.p-admin .pilih-kursus label.semak{font-weight:400;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.p-admin .pilih-kursus[hidden]{display:none}
 .p-admin .bantuan{font-size:13px;color:var(--ink-3);margin-top:5px}
 .p-admin .ralat{background:var(--bad-soft);color:var(--bad);border-radius:var(--r-md);padding:11px 14px;margin:12px 0}
 .p-admin .catatan{background:var(--bad-soft);color:var(--bad);border-radius:var(--r-md);padding:11px 14px;margin:12px 0;font-weight:600}
