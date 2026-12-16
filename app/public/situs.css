@@ -337,6 +337,13 @@ body.situs .kepala{z-index:40}
 .hk-gambar{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.12);transition:transform 8s linear}
 .hk-slaid.aktif .hk-gambar{transform:scale(1)}
 .hk-kosong{background:radial-gradient(110% 90% at 78% 12%,#3a3b44 0%,var(--sg) 62%)}
+/* banner futuristik: video latar, zarah bercahaya (canvas) dan imbasan cahaya */
+.hk-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:var(--sg)}
+.ada-video .hk-kosong{background:transparent}
+.hk-fx{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse 62% 52% at 50% 46%,rgba(0,0,0,.3),#000 80%);mask-image:radial-gradient(ellipse 62% 52% at 50% 46%,rgba(0,0,0,.3),#000 80%)}
+.ada-fx::after{content:"";position:absolute;left:0;right:0;top:0;height:36%;z-index:2;pointer-events:none;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--sm) 8%,transparent) 55%,color-mix(in srgb,var(--sm) 24%,transparent) 99%,transparent);transform:translateY(-100%);animation:hk-imbas 9s linear infinite}
+@keyframes hk-imbas{to{transform:translateY(320%)}}
+@media (prefers-reduced-motion:reduce){.hk-video{display:none}.ada-fx::after{display:none;animation:none}}
 .hk-slaid::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,12,.4) 0%,rgba(10,10,12,.55) 45%,rgba(10,10,12,.85) 100%)}
 .hk-isi{position:absolute;inset:0;z-index:2;display:flex;align-items:center;text-align:center;padding:30px 0 120px}
 .hk-isi .bekas{max-width:920px}

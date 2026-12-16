@@ -91,7 +91,7 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow">' : '<meta name="ro
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Roboto+Slab:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="/situs.css?v=26">
+<link rel="stylesheet" href="/situs.css?v=27">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body class="situs">
@@ -104,8 +104,8 @@ ${mentah ? badan : `<div class="kandungan"><div class="bekas">${badan}</div></di
 </main>
 ${kakiHtml(laman)}
 ${waHtml(laman)}
-<script src="/rangka.js?v=26" defer></script>
-<script src="/gerak.js?v=26" defer></script>
+<script src="/rangka.js?v=27" defer></script>
+<script src="/gerak.js?v=27" defer></script>
 </body>
 </html>`;
 }

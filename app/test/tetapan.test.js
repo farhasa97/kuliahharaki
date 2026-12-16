@@ -14,7 +14,7 @@ const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x4
 function r2Palsu() {
   const o = new Map();
   return { _objek: o, async put(k, v, op) { o.set(k, { d: new Uint8Array(v), jenis: op?.httpMetadata?.contentType }); },
-    async get(k) { const x = o.get(k); return x ? { body: new Blob([x.d]).stream(), size: x.d.length } : null; }, async delete(k) { o.delete(k); } };
+    async get(k, op) { const x = o.get(k); if (!x) return null; const rh = op?.range?.get?.('range'); const m = rh && rh.match(/bytes=(\d+)-(\d*)/); if (m) { const a = Number(m[1]), b = m[2] ? Number(m[2]) : x.d.length - 1; return { body: new Blob([x.d.slice(a, b + 1)]).stream(), size: x.d.length, range: { offset: a, length: b - a + 1 } }; } return { body: new Blob([x.d]).stream(), size: x.d.length }; }, async delete(k) { o.delete(k); } };
 }
 async function sedia() {
   const repo = repoPalsu(), env = { ADMIN_EMELS: 'ustaz@gmail.com', NOTA: r2Palsu() };
@@ -125,4 +125,32 @@ test('statistik: bilangan peserta tidak mengira admin dan guru; boleh di-cache; 
   const A = minta(repo, env, await sesi(repo, 'ustaz@gmail.com'));
   await A('PUT', '/api/admin/tetapan', json({ papar_peserta: 'tidak' }));
   assert.equal((await (await minta(repo, env, null)('GET', '/api/konfig')).json()).laman.papar_peserta, 'tidak');
+});
+
+test('banner futuristik: hero_fx ya/tidak, hero_video hanya /media/*.mp4|webm atau pautan https .mp4|.webm', () => {
+  assert.equal(LALAI.hero_fx, 'ya'); assert.equal(LALAI.hero_video, '');
+  assert.ok(sahkanTetapan({ hero_fx: 'tidak' }).ok && sahkanTetapan({ hero_fx: 'ya' }).ok);
+  assert.equal(sahkanTetapan({ hero_fx: 'mungkin' }).medan, 'hero_fx');
+  for (const baik of ['', '/media/0123456789abcdef0123.mp4', '/media/0123456789abcdef0123.webm', 'https://cdn.contoh.my/banner.mp4', 'https://cdn.contoh.my/b.webm?v=2']) assert.ok(sahkanTetapan({ hero_video: baik }).ok, baik);
+  for (const buruk of ['/media/0123456789abcdef0123.png', 'http://contoh.my/a.mp4', 'https://contoh.my/a.mov', 'javascript:alert(1).mp4', '/media/xyz.mp4', 'https://x.my/a.mp4"onerror=1']) assert.equal(sahkanTetapan({ hero_video: buruk }).sebab, 'video-banner-tidak-sah', buruk);
+});
+
+test('muat naik video banner: admin sahaja, MP4 atau WebM daripada isi fail, dihidang dengan Range (206)', async () => {
+  const { repo, env } = await sedia();
+  const admin = await sesi(repo, 'ustaz@gmail.com'), guru = await sesi(repo, 'guru@gmail.com');
+  const MP4 = new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 1, 2, 3, 4, 5, 6, 7, 8]);
+  const WEBM = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3, 4, 5, 6, 7, 8]);
+  const hantar = (kuki, badan) => minta(repo, env, kuki)('POST', '/api/admin/media-video', { badan, header: { 'content-type': 'video/mp4' } });
+  assert.equal((await hantar(null, MP4)).status, 401);
+  assert.equal((await hantar(guru, MP4)).status, 403);
+  assert.equal((await hantar(admin, PNG)).status, 415);
+  assert.equal((await hantar(admin, new Uint8Array(12 * 1024 * 1024 + 1))).status, 413);
+  const j = await (await hantar(admin, MP4)).json();
+  assert.match(j.url, /^\/media\/[0-9a-f]{20}\.mp4$/);
+  assert.match((await (await hantar(admin, WEBM)).json()).url, /\.webm$/);
+  const r = await minta(repo, env, null)('GET', j.url);
+  assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'video/mp4'); assert.equal(r.headers.get('accept-ranges'), 'bytes');
+  const p = await minta(repo, env, null)('GET', j.url, { header: { range: 'bytes=2-5' } });
+  assert.equal(p.status, 206); assert.equal(p.headers.get('content-range'), 'bytes 2-5/20'); assert.equal(p.headers.get('content-length'), '4');
+  assert.deepEqual([...new Uint8Array(await p.arrayBuffer())], [0, 0x18, 0x66, 0x74]);
 });

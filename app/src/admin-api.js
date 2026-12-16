@@ -16,6 +16,7 @@ import { buatSandaran, senaraiSandaran, namaSandaranSah, AWALAN } from './sandar
 import { MAKS_SAIZ, MAKS_SETIAP_SUBJECT, namaNota, adaPdf, kunciBaru } from './lib/nota.js';
 
 const MAKS_BADAN = 50_000;
+const MAKS_VIDEO = 12 * 1024 * 1024; // video latar banner: pendek (10 hingga 20 saat), dimampatkan
 const MAKS_MEDIA = 2 * 1024 * 1024; // selepas dikecilkan di pelayar, gambar biasanya < 300 KB
 const EMEL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 // Medan yang perubahannya pada kandungan terbit memerlukan kelulusan (urutan subject dikecualikan: susunan sahaja).
@@ -378,6 +379,21 @@ export async function adminApi(req, env, url, repo, now) {
     if (!jenis) return json({ ralat: 'bukan-gambar' }, 415);
     const nama = [...crypto.getRandomValues(new Uint8Array(10))].map((x) => x.toString(16).padStart(2, '0')).join('') + { 'image/webp': '.webp', 'image/png': '.png', 'image/jpeg': '.jpg' }[jenis];
     await env.NOTA.put('media/' + nama, bait, { httpMetadata: { contentType: jenis } });
+    return json({ url: '/media/' + nama }, 201);
+  }
+
+  // Video latar banner Home: MP4 (ftyp) atau WebM (EBML). Disemak daripada isi fail, bukan nama atau pengepala.
+  if (sumber === 'media-video' && bahagian.length === 1 && req.method === 'POST') {
+    if (!env.NOTA) return json({ ralat: 'r2-belum-sedia' }, 503);
+    if (Number(req.headers.get('content-length') || 0) > MAKS_VIDEO) return json({ ralat: 'video-terlalu-besar' }, 413);
+    const bait = await req.arrayBuffer();
+    if (bait.byteLength > MAKS_VIDEO) return json({ ralat: 'video-terlalu-besar' }, 413);
+    const u = new Uint8Array(bait, 0, Math.min(12, bait.byteLength));
+    const mp4 = u.length >= 12 && String.fromCharCode(...u.slice(4, 8)) === 'ftyp';
+    const webm = u.length >= 4 && u[0] === 0x1a && u[1] === 0x45 && u[2] === 0xdf && u[3] === 0xa3;
+    if (!mp4 && !webm) return json({ ralat: 'bukan-video' }, 415);
+    const nama = [...crypto.getRandomValues(new Uint8Array(10))].map((x) => x.toString(16).padStart(2, '0')).join('') + (mp4 ? '.mp4' : '.webm');
+    await env.NOTA.put('media/' + nama, bait, { httpMetadata: { contentType: mp4 ? 'video/mp4' : 'video/webm' } });
     return json({ url: '/media/' + nama }, 201);
   }
 

@@ -1,8 +1,8 @@
 // Service worker Kuliah Haraki (PWA). Naikkan VERSI pada setiap keluaran supaya peranti memuat fail baharu.
 // Strategi: navigasi = rangkaian dahulu, cache jika luar talian; fail statik = cache dahulu sambil dikemas kini.
 // API, log masuk, webhook, admin dan semua asal lain (YouTube, Google) TIDAK pernah dicache. Pengecualian: fail fon Google (tidak peribadi) dicache supaya laman cepat dan kekal cantik luar talian.
-const VERSI = 'kh-v26';
-const ASAS = ['/lms/', '/app.js?v=26', '/rangka.js?v=26', '/gerak.js?v=26', '/tema.css?v=26', '/gaya.css?v=26', '/situs.css?v=26', '/manifest.webmanifest', '/ikon/ikon-192.png', '/ikon/ikon-512.png'];
+const VERSI = 'kh-v27';
+const ASAS = ['/lms/', '/app.js?v=27', '/rangka.js?v=27', '/gerak.js?v=27', '/tema.css?v=27', '/gaya.css?v=27', '/situs.css?v=27', '/manifest.webmanifest', '/ikon/ikon-192.png', '/ikon/ikon-512.png'];
 const TIDAK_DICACHE = /^\/(api|auth|bcl|admin)\//;
 
 self.addEventListener('install', (e) => {

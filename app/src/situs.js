@@ -5,7 +5,7 @@
 
 import { bacaKuki, hashToken } from './lib/sesi.js';
 import { perananPenuh, senaraiAdmin } from './lib/peranan.js';
-import { gabungTetapan, urlLogo, LALAI, gambarHero } from './lib/tetapan.js';
+import { gabungTetapan, urlLogo, LALAI, gambarHero, videoHero } from './lib/tetapan.js';
 import { thumbAwam, urlThumb } from './lib/pelajar.js';
 import { hariIni } from './lib/langganan.js';
 import { h, paparMarkdown, tarikhMy, arkib, tahunBulanMy, NAMA_BULAN } from './lib/artikel.js';
@@ -73,7 +73,7 @@ export const kadKursus = (c, i, namaGuru) => `<a class="kad-s" href="/lms/#/cour
 function slaidHero(laman, aktiviti) {
   const utama = { kicker: `Selamat datang ke ${laman.nama}`, tajuk: tajukSorot(laman.hero_tajuk), teks: laman.hero_teks,
     butang: [['Mula Belajar', '/lms/#/masuk', ''], ['Lihat Kuliah', '/lms/', ' garis']] };
-  const gambar = gambarHero(laman);
+  const gambar = videoHero(laman) ? [] : gambarHero(laman); // video latar menggantikan gambar carousel utama
   const slaid = gambar.length ? gambar.map((g) => ({ ...utama, gambar: g, alt: laman.nama })) : [{ ...utama, gambar: null }];
   if (laman.hero_aktiviti !== 'tidak') {
     for (const a of aktiviti.filter((x) => x.gambar).slice(0, 4)) {
@@ -83,16 +83,19 @@ function slaidHero(laman, aktiviti) {
   return slaid;
 }
 
-function heroHtml(slaid) {
+function heroHtml(slaid, laman = {}) {
   const n = slaid.length;
-  return `<section class="hero-k"${n > 1 ? ' data-karusel aria-roledescription="carousel"' : ''} aria-label="Sorotan" tabindex="-1">
+  const video = videoHero(laman), fx = laman.hero_fx !== 'tidak';
+  return `<section class="hero-k${video ? ' ada-video' : ''}${fx ? ' ada-fx' : ''}"${n > 1 ? ' data-karusel aria-roledescription="carousel"' : ''} aria-label="Sorotan" tabindex="-1">
     ${slaid.map((s, i) => `<div class="hk-slaid${i === 0 ? ' aktif' : ''}" role="group" aria-roledescription="slide" aria-label="${i + 1} daripada ${n}">
       ${s.gambar ? `<img class="hk-gambar" src="${h(s.gambar)}" alt="${h(s.alt)}"${i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'}>` : '<div class="hk-gambar hk-kosong"></div>'}
       <div class="hk-isi"><div class="bekas"><p class="hk-kicker">${h(s.kicker)}</p>
         ${i === 0 ? `<h1 class="hk-tajuk">${s.tajuk}</h1>` : `<h2 class="hk-tajuk">${s.tajuk}</h2>`}
         ${s.teks ? `<p class="hk-teks">${h(s.teks)}</p>` : ''}
         <div class="aksi">${s.butang.map(([l, href, k]) => `<a class="btn-s${k}" href="${h(href)}">${l}</a>`).join('')}</div></div></div></div>`).join('')}
+    ${video ? `<video class="hk-video" src="${h(video)}" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1"></video>` : ''}
     <div class="hk-grid" aria-hidden="true"></div>
+    ${fx ? '<canvas class="hk-fx" data-hk-fx aria-hidden="true"></canvas>' : ''}
     ${n > 1 ? `<button class="hk-anak kiri" type="button" aria-label="Slaid sebelum">${IKON_KIRI}</button><button class="hk-anak kanan" type="button" aria-label="Slaid seterusnya">${IKON_KANAN}</button>
     <div class="hk-titik">${slaid.map((_, i) => `<button type="button" aria-label="Slaid ${i + 1}" aria-current="${i === 0}"></button>`).join('')}</div><div class="hk-masa" aria-hidden="true"></div>` : ''}
   </section>`;
@@ -112,7 +115,7 @@ async function halamanHome({ env, repo, laman, tapak, boleh, now }) {
   const seksyen = (gh, tajuk, sorot, kad, pautan, label) => (kad.length ? `<section class="bahagian">${hantu(gh)}<div class="bekas"><h2 class="tajuk-s">${tajuk} <mark>${sorot}</mark></h2>
     <div class="grid-3">${kad.join('')}</div><p class="lihat-semua"><a class="btn-s garis" href="${pautan}">${label}</a></p></div></section>` : '');
 
-  const badan = `${heroHtml(slaidHero(laman, aktiviti))}
+  const badan = `${heroHtml(slaidHero(laman, aktiviti), laman)}
     <div class="bekas hk-kad">${stat.map(([n, l, href]) => `<a class="kad-stat-s" href="${href}"><b>${n}</b><span>${l}</span></a>`).join('')}</div>
     <section class="bahagian">${hantu('BELAJAR')}<div class="bekas"><h2 class="tajuk-s">Bagaimana ingin belajar <mark>bersama kami</mark></h2>
       <div class="lencana-baris">

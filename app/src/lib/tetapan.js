@@ -31,6 +31,8 @@ export const MEDAN = {
   telegram_url: { maks: 200, lalai: '' },
   youtube_url: { maks: 200, lalai: '' },
   hero_gambar: { maks: 1300, lalai: '' }, // gambar carousel Home, satu setiap baris (maksimum 6): /media/<nama> (muat naik di panel) atau https://...
+  hero_fx: { maks: 5, lalai: 'ya' }, // 'ya' = animasi futuristik (zarah dan imbasan cahaya) di banner Home
+  hero_video: { maks: 200, lalai: '' }, // video latar banner (MP4 atau WebM): /media/<nama>.mp4 (muat naik di panel) atau https://...
   hero_aktiviti: { maks: 5, lalai: 'ya' }, // 'ya' = aktiviti terbaharu yang bergambar turut menjadi slaid carousel Home // tempoh log masuk (hari) sebelum perlu log masuk semula; 1 hingga 365
 };
 export const LALAI = Object.fromEntries(Object.entries(MEDAN).map(([k, v]) => [k, v.lalai]));
@@ -70,7 +72,8 @@ export function sahkanTetapan(b) {
       if (baris.some((x) => !/^(\/media\/[0-9a-f]{20}\.(webp|png|jpg)|https:\/\/[^\s<>"']+)$/.test(x))) return { ok: false, sebab: 'gambar-tidak-sah', medan: k };
       nilai[k] = baris.join('\n'); continue;
     }
-    if (k === 'hero_aktiviti' && t && t !== 'ya' && t !== 'tidak') return { ok: false, sebab: 'medan-tidak-sah', medan: k };
+    if (k === 'hero_video' && t && !/^(\/media\/[0-9a-f]{20}\.(mp4|webm)|https:\/\/[^\s<>"']+\.(mp4|webm)(\?[^\s<>"']*)?)$/.test(t)) return { ok: false, sebab: 'video-banner-tidak-sah', medan: k };
+    if ((k === 'hero_aktiviti' || k === 'hero_fx') && t && t !== 'ya' && t !== 'tidak') return { ok: false, sebab: 'medan-tidak-sah', medan: k };
     if (k === 'hari_sesi' && t && !(/^\d{1,3}$/.test(t) && Number(t) >= 1 && Number(t) <= 365)) return { ok: false, sebab: 'hari-sesi-tidak-sah', medan: k };
     if (k === 'papar_peserta' && t && t !== 'ya' && t !== 'tidak') return { ok: false, sebab: 'medan-tidak-sah', medan: k };
     if (k === 'emel_hubungan' && t && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t)) return { ok: false, sebab: 'emel-tidak-sah', medan: k };
@@ -104,4 +107,5 @@ export function paparTelefon(n) {
 }
 
 // Senarai gambar carousel Home daripada tetapan (satu setiap baris).
+export const videoHero = (laman) => String(laman.hero_video || '').trim() || null;
 export const gambarHero = (laman) => String(laman.hero_gambar || '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 6);

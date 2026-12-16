@@ -309,6 +309,15 @@ Tiada SQL. Tahun dan bulan diambil daripada tarikh terbit (waktu Malaysia).
 - Tapisan: `/artikel?tahun=2026` atau `/artikel?tahun=2026&bulan=12`. Tahun yang tiada data diabaikan (senarai penuh).
 - Tarikh arkib ikut tarikh terbit. Untuk susun artikel lama ke tahun asal, tarikh terbit perlu dibetulkan di D1 (lajur `diterbit_pada`).
 
+### A1q. Banner futuristik dan video latar (16/12/2026)
+
+Tiada SQL. Panel, menu **Tetapan**.
+
+- **Animasi banner** (`hero_fx`): lalai Papar. Rangkaian titik bercahaya, denyut data dan imbasan cahaya di atas banner Home. Pilih Sembunyi untuk matikan. Berhenti bila banner di luar skrin, dan jadi gambar statik bagi pengguna yang matikan animasi di peranti.
+- **Video latar** (`hero_video`): muat naik MP4 atau WebM, maksimum 12 MB, atau tampal pautan https berakhir .mp4 / .webm. Bila ada video, gambar carousel utama diganti video; slaid aktiviti kekal. Video senyap, berulang, tanpa kawalan.
+- Saranan: 10 hingga 20 saat, 1280x720, tanpa audio, H.264 (MP4) untuk keserasian terbaik.
+- Kosongkan kotak video untuk kembali ke gambar.
+
 ## B. Konsol admin
 
 Buka URL Worker dalam Chrome, tekan F12, tab Console, tampal baris pertama dengan `ADMIN_TOKEN` kau (dalam pelayar kau sendiri, bukan chat):

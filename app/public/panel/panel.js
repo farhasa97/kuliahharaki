@@ -91,6 +91,9 @@ const RALAT = {
   'gambar-terlalu-besar': 'Gambar terlalu besar walaupun selepas dikecilkan (maksimum 2 MB).',
   'meta-tidak-sah': 'Meta description maksimum 200 aksara.',
   'gambar-tidak-sah': 'Gambar tidak sah. Muat naik semula.',
+  'video-banner-tidak-sah': 'Video tidak sah. Guna fail MP4 atau WebM yang dimuat naik di sini, atau pautan https yang berakhir .mp4 atau .webm.',
+  'video-terlalu-besar': 'Video terlalu besar (maksimum 12 MB). Pendekkan atau mampatkan video dahulu.',
+  'bukan-video': 'Fail mesti video MP4 atau WebM.',
   'alt-tidak-sah': 'Teks alt maksimum 150 aksara.',
   'bukan-gambar': 'Logo mesti gambar PNG, JPG atau WEBP.',
   'logo-terlalu-besar': 'Logo terlalu besar. Maksimum 500 KB.',
@@ -705,13 +708,15 @@ document.addEventListener('input', (e) => { if (['isi', 'ringkasan', 'meta_descr
 
 // ---------- tetapan laman ----------
 
-const MAKS_P = { hero_tajuk: 120, emel_hubungan: 120, alamat: 200, facebook_url: 200, tiktok_url: 200, telegram_url: 200, youtube_url: 200, wa_nombor: 20, sijil_penandatangan: 80, sijil_jawatan: 80 };
+const MAKS_P = { hero_video: 200, hero_tajuk: 120, emel_hubungan: 120, alamat: 200, facebook_url: 200, tiktok_url: 200, telegram_url: 200, youtube_url: 200, wa_nombor: 20, sijil_penandatangan: 80, sijil_jawatan: 80 };
 const MEDAN_TETAPAN = [
   ['nama', 'Nama laman', 'input', 'Dipaparkan di header, footer dan tab pelayar.'],
   ['tagline', 'Tagline di bawah nama', 'input', 'Kosongkan untuk guna teks lalai.'],
   ['hero_tajuk', 'Tajuk utama (laman Home)', 'input', 'Letak kata yang mahu diserlahkan dalam tanda bintang, contoh: Menuntut ilmu *tanpa terikat* masa dan tempat.'],
   ['hero_teks', 'Teks pengenalan (laman Home)', 'textarea', ''],
   ['hero_gambar', 'Gambar carousel Home', 'gambar-banyak', 'Gambar penuh lebar di atas Home, bertukar sendiri setiap beberapa saat (maksimum 6). Muat naik di sini; gambar mendatar (16:9) paling sesuai. Satu alamat gambar setiap baris; padam baris untuk membuang.'],
+  ['hero_fx', 'Animasi futuristik pada banner', 'pilih', 'Papar: zarah bercahaya, denyut data dan imbasan cahaya yang bergerak di atas banner Home. Ringan dan berhenti sendiri bila banner tidak kelihatan. Orang yang memilih "kurangkan gerakan" pada peranti mereka hanya nampak bingkai statik.'],
+  ['hero_video', 'Video latar banner (pilihan)', 'video', 'Video pendek (10 hingga 20 saat) yang bermain sendiri tanpa bunyi dan berulang di belakang teks banner. Muat naik MP4 atau WebM, maksimum 12 MB; letak video mendatar (16:9) dan mampatkan dahulu (contoh 1280x720). Jika diisi, gambar carousel di atas tidak dipaparkan; slaid aktiviti bergambar kekal. Kosongkan untuk guna gambar.'],
   ['hero_aktiviti', 'Aktiviti dalam carousel Home', 'pilih', 'Papar: aktiviti terbaharu yang ada gambar turut menjadi slaid carousel, dengan pautan ke aktiviti itu.'],
   ['footer_teks', 'Teks footer', 'textarea', ''],
   ['alamat', 'Alamat', 'input', 'Dipaparkan di footer jika diisi.'],
@@ -745,6 +750,10 @@ async function borangTetapan() {
           ? `<textarea id="${k}" name="${k}" rows="4" maxlength="1300" placeholder="Belum ada gambar">${h(t.nilai[k] === t.lalai[k] ? '' : t.nilai[k])}</textarea>
              <div class="pratonton-hero" id="pratonton-${k}">${(t.nilai[k] || '').split('\n').filter(Boolean).map((u) => `<img src="${h(u)}" alt="">`).join('')}</div>
              <div class="baris" style="margin-top:8px"><input type="file" accept="image/png,image/jpeg,image/webp" multiple data-gambar-hero="${k}"></div>`
+          : jenis === 'video'
+          ? `<input type="text" id="${k}" name="${k}" maxlength="200" value="${h(t.nilai[k] === t.lalai[k] ? '' : t.nilai[k])}" placeholder="kosong = guna gambar carousel">
+             <div class="baris" style="margin-top:8px"><input type="file" accept="video/mp4,video/webm" data-video-hero="${k}"></div>
+             <div id="pratonton-${k}">${t.nilai[k] ? `<video src="${h(t.nilai[k])}" muted loop playsinline controls preload="metadata" style="max-width:320px;margin-top:8px;border-radius:8px"></video>` : ''}</div>`
           : jenis === 'gambar'
           ? `<input type="text" id="${k}" name="${k}" maxlength="200" value="${h(t.nilai[k] === t.lalai[k] ? '' : t.nilai[k])}" placeholder="kosong = tiada gambar">
              <div class="baris" style="margin-top:8px"><input type="file" accept="image/png,image/jpeg,image/webp" data-gambar-hero="${k}"></div>`
@@ -1170,6 +1179,24 @@ document.addEventListener('change', async (e) => {
     paparPratontonHero(medan);
   } catch (err) { ralat.textContent = err.message; ralat.hidden = false; }
   e.target.value = '';
+});
+
+document.addEventListener('change', async (e) => {
+  const fail = e.target.closest && e.target.closest('[data-video-hero]');
+  if (!fail || !e.target.files.length) return;
+  const b = e.target.closest('form'), ralat = b.querySelector('.ralat'), f = e.target.files[0];
+  ralat.hidden = true;
+  if (f.size > 12 * 1048576) { ralat.textContent = 'Video terlalu besar (maksimum 12 MB). Pendekkan atau mampatkan video dahulu.'; ralat.hidden = false; e.target.value = ''; return; }
+  e.target.disabled = true;
+  try {
+    const r = await fetch('/api/admin/media-video', { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new RalatApi(d, r.status);
+    const medan = b.querySelector(`#${fail.dataset.videoHero}`);
+    medan.value = d.url;
+    document.getElementById('pratonton-' + medan.id).innerHTML = `<video src="${h(d.url)}" muted loop playsinline controls preload="metadata" style="max-width:320px;margin-top:8px;border-radius:8px"></video>`;
+  } catch (err) { ralat.textContent = err.message; ralat.hidden = false; }
+  e.target.disabled = false; e.target.value = '';
 });
 
 function paparPratontonHero(medan) {

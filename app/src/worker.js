@@ -131,11 +131,18 @@ export async function handle(req, env, opts = {}) {
 
   // Gambar artikel (awam, nama rawak tidak berubah: cache lama).
   if (p.startsWith('/media/')) {
-    const m = p.match(/^\/media\/([0-9a-f]{20})\.(webp|png|jpg)$/);
-    const obj = m && req.method === 'GET' && env.NOTA ? await env.NOTA.get('media/' + m[1] + '.' + m[2]) : null;
+    const m = p.match(/^\/media\/([0-9a-f]{20})\.(webp|png|jpg|mp4|webm)$/);
+    const video = m && (m[2] === 'mp4' || m[2] === 'webm');
+    const julat = video && req.headers.get('range') ? req.headers : null; // video: sokong Range supaya pelayar boleh mula main dan gelung
+    const obj = m && req.method === 'GET' && env.NOTA ? await env.NOTA.get('media/' + m[1] + '.' + m[2], julat ? { range: julat } : undefined) : null;
     if (!obj) return json({ ralat: 'tidak-dijumpai' }, 404);
-    return new Response(obj.body, { headers: { 'content-type': { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg' }[m[2]],
-      'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
+    const kepala = { 'content-type': { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', mp4: 'video/mp4', webm: 'video/webm' }[m[2]],
+      'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', ...(video ? { 'accept-ranges': 'bytes' } : {}) };
+    if (julat && obj.range && Number.isFinite(obj.range.offset)) {
+      const { offset, length } = obj.range;
+      return new Response(obj.body, { status: 206, headers: { ...kepala, 'content-range': `bytes ${offset}-${offset + length - 1}/${obj.size}`, 'content-length': String(length) } });
+    }
+    return new Response(obj.body, { headers: kepala });
   }
 
   if (p.startsWith('/sijil/') && req.method === 'GET') return sijilHalaman(req, env, url, repo);

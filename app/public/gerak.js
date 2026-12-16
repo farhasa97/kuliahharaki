@@ -92,8 +92,83 @@
     papar(0);
   }
 
+  // ---------- animasi futuristik banner: rangkaian zarah, denyut data dan imbasan cahaya (CSS) ----------
+  // Ringan: DPR dihadkan, bilangan zarah ikut saiz, berhenti bila banner di luar skrin atau tab tersembunyi.
+  // Dengan prefers-reduced-motion hanya satu bingkai statik dilukis.
+  function pasangFx(kanvas) {
+    if (kanvas.dataset.sedia) return;
+    kanvas.dataset.sedia = '1';
+    const k = kanvas.closest('.hero-k'), c = kanvas.getContext('2d');
+    if (!k || !c) return;
+    const gaya = getComputedStyle(document.documentElement);
+    const warna = (nama, lalai) => (gaya.getPropertyValue(nama).trim() || lalai);
+    const TERANG = warna('--sm', '#FEDB76'), AKSEN = warna('--su2', '#FEB605');
+    const lemah = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
+    let w = 0, h = 0, dpr = 1, zarah = [], denyut = [], tampak = true, rAF = 0, t0 = 0;
+    const saiz = () => {
+      dpr = Math.min(devicePixelRatio || 1, 1.5);
+      w = kanvas.clientWidth; h = kanvas.clientHeight;
+      kanvas.width = Math.round(w * dpr); kanvas.height = Math.round(h * dpr);
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.max(22, Math.min(lemah ? 34 : 64, Math.round((w * h) / 22000)));
+      zarah = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .28, vy: (Math.random() - .5) * .28, r: 1 + Math.random() * 1.6 }));
+    };
+    const JARAK = () => Math.min(150, Math.max(95, w / 9));
+    function lukis(t) {
+      c.clearRect(0, 0, w, h);
+      const J = JARAK(), J2 = J * J;
+      c.lineWidth = 1;
+      for (let i = 0; i < zarah.length; i++) {
+        const a = zarah[i];
+        for (let j = i + 1; j < zarah.length; j++) {
+          const b = zarah[j], dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+          if (d2 < J2) { c.globalAlpha = (1 - d2 / J2) * .32; c.strokeStyle = TERANG; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
+        }
+      }
+      c.fillStyle = TERANG;
+      for (const p of zarah) { c.globalAlpha = .75; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.2832); c.fill(); }
+      // denyut data: cincin yang mengembang dari satu zarah
+      for (const d of denyut) {
+        const u = (t - d.mula) / 1800; if (u < 0 || u > 1) continue;
+        c.globalAlpha = (1 - u) * .7; c.strokeStyle = AKSEN; c.lineWidth = 1.5;
+        c.beginPath(); c.arc(d.p.x, d.p.y, 4 + u * 46, 0, 6.2832); c.stroke();
+      }
+      c.globalAlpha = 1;
+    }
+    function bingkai(t) {
+      rAF = 0;
+      if (!tampak || document.hidden) return;
+      for (const p of zarah) {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < -10) p.x = w + 10; else if (p.x > w + 10) p.x = -10;
+        if (p.y < -10) p.y = h + 10; else if (p.y > h + 10) p.y = -10;
+      }
+      denyut = denyut.filter((d) => t - d.mula < 1800);
+      if (denyut.length < 3 && Math.random() < .018) denyut.push({ p: zarah[(Math.random() * zarah.length) | 0], mula: t });
+      lukis(t);
+      rAF = requestAnimationFrame(bingkai);
+    }
+    const jalan = () => { if (!rAF && !kurang) rAF = requestAnimationFrame(bingkai); };
+    saiz();
+    if (kurang) { lukis(0); } else jalan();
+    let pemasaSaiz = 0;
+    addEventListener('resize', () => { clearTimeout(pemasaSaiz); pemasaSaiz = setTimeout(() => { saiz(); if (kurang) lukis(0); }, 150); });
+    document.addEventListener('visibilitychange', jalan);
+    if ('IntersectionObserver' in window) new IntersectionObserver((es) => { tampak = es[0].isIntersecting; if (tampak) jalan(); }).observe(k);
+  }
+  function pasangVideo(v) {
+    if (v.dataset.sedia) return;
+    v.dataset.sedia = '1';
+    v.muted = true;
+    if (kurang) { v.removeAttribute('autoplay'); return; }
+    v.play?.().catch(() => { /* penjimat data atau polisi autoplay: poster / latar gelap kekal */ });
+    if ('IntersectionObserver' in window) new IntersectionObserver((es) => { if (es[0].isIntersecting) v.play?.().catch(() => {}); else v.pause?.(); }).observe(v);
+  }
+
   function pasang(akar = document) {
     akar.querySelectorAll('[data-karusel]').forEach(pasangKarusel);
+    akar.querySelectorAll('[data-hk-fx]').forEach(pasangFx);
+    akar.querySelectorAll('.hk-video').forEach(pasangVideo);
     pasangMasuk(akar);
     skrol();
   }

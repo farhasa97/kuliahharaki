@@ -50,7 +50,7 @@ test('Home: hero daripada tetapan, statistik, kuliah terbaharu (hanya golongan a
   assert.ok(html.includes('https://wa.me/60134874206') && html.includes('+60 13-487 4206'));
   assert.ok(html.includes('No 7, Shah Alam') && html.includes('https://facebook.com/kh'));
   assert.ok(html.includes('rel="canonical" href="https://kuliahharaki.com/"') && html.includes('index, follow'));
-  assert.ok(html.includes('<link rel="stylesheet" href="/situs.css?v=26">') && html.includes('<script src="/rangka.js?v=26" defer>'));
+  assert.ok(html.includes('<link rel="stylesheet" href="/situs.css?v=27">') && html.includes('<script src="/rangka.js?v=27" defer>'));
   assert.match(r.kepala.get('cache-control'), /max-age=300/);
 });
 
@@ -186,4 +186,17 @@ test('arkib ala blog: tahun > bulan (waktu Malaysia), dropdown menu, widget sisi
   assert.ok(t25.includes('Lama</h3>') && !t25.includes('Dukhan</h3>'));
   const salah = (await P('GET', '/artikel?tahun=1999')).teks; // tahun tiada: senarai penuh
   assert.ok(salah.includes('Dukhan</h3>') && salah.includes('Lama</h3>'));
+});
+
+test('banner Home: animasi futuristik lalai hidup, boleh dimatikan; video latar menggantikan gambar carousel', async () => {
+  const repo = repoPalsu();
+  const P = minta(repo);
+  let h1 = (await P('GET', '/')).teks;
+  assert.ok(h1.includes('class="hero-k ada-fx"') && h1.includes('<canvas class="hk-fx" data-hk-fx'));
+  assert.ok(!h1.includes('<video'));
+  await repo.simpanTetapan({ hero_fx: 'tidak', hero_video: '/media/0123456789abcdef0123.mp4', hero_gambar: '/media/aaaaaaaaaaaaaaaaaaaa.webp' });
+  h1 = (await P('GET', '/')).teks;
+  assert.ok(!h1.includes('data-hk-fx') && h1.includes('class="hero-k ada-video"'));
+  assert.ok(h1.includes('<video class="hk-video" src="/media/0123456789abcdef0123.mp4" autoplay muted loop playsinline'));
+  assert.ok(!h1.includes('class="hk-gambar" src="/media/aaaa'), 'gambar carousel utama diganti video');
 });
